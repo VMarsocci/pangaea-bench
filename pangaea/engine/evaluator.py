@@ -407,16 +407,30 @@ class KNNClassificationEvaluator(Evaluator):
         wandb_offline: bool = False,
         wandb_offline_sync_communication_dir: str | Path = None,
         multi_label: bool = False,
+        save_predictions: bool = False,
+        save_visualizations: bool = False,
+        save_output_dir: str | Path | None = None,
+        max_samples_to_visualize: int = -1,
+        rgb_bands: list[int] | None = None,
+        overwrite: bool = True,
+        vizus_to_wandb: bool = True,
     ) -> None:
         super().__init__(
-            val_loader=val_loader,  
-            exp_dir=exp_dir,  
-            device=device,  
-            inference_mode=inference_mode,  
-            sliding_inference_batch=sliding_inference_batch,  
-            use_wandb=use_wandb,  
-            wandb_offline=wandb_offline,  
-            wandb_offline_sync_communication_dir=wandb_offline_sync_communication_dir,  
+            val_loader=val_loader,
+            exp_dir=exp_dir,
+            device=device,
+            inference_mode=inference_mode,
+            sliding_inference_batch=sliding_inference_batch,
+            use_wandb=use_wandb,
+            wandb_offline=wandb_offline,
+            wandb_offline_sync_communication_dir=wandb_offline_sync_communication_dir,
+            save_predictions=save_predictions,
+            save_visualizations=save_visualizations,
+            save_output_dir=save_output_dir,
+            max_samples_to_visualize=max_samples_to_visualize,
+            rgb_bands=rgb_bands,
+            overwrite=overwrite,
+            vizus_to_wandb=vizus_to_wandb,
         )
         self.multi_label = multi_label
         self.logger = logging.getLogger()
@@ -888,33 +902,6 @@ class RegEvaluator(Evaluator):
                 raise NotImplementedError(
                     (f"Inference mode {self.inference_mode} is not implemented.")
                 )
-
-            # --- visualization ---
-            if self.visualizer.should_save() and image_orig_cpu is not None:
-                batch_meta = data.get("metadata", [{}] * target.shape[0])
-                for i in range(target.shape[0]):
-                    if not self.visualizer.should_save():
-                        break
-                    sample_name = _get_sample_name(
-                        batch_meta[i] if i < len(batch_meta) else {},
-                        global_sample_idx,
-                    )
-                    self.visualizer.save_reg_sample(
-                        sample_name=sample_name,
-                        image_dict={k: v[i] for k, v in image_orig_cpu.items()},
-                        target=target[i].cpu(),
-                        pred=logits[i].cpu(),
-                        class_names=self.classes,
-                    )
-                    global_sample_idx += 1
-            else:
-                global_sample_idx += target.shape[0]
-
-            # sparse backprop
-            if self.val_loader.dataset.dataset_name == "AGBDLite":
-                valid_mask = (target != self.val_loader.dataset.ignore_index)
-                logits = logits[valid_mask]
-                target = target[valid_mask]
 
             # --- visualization ---
             if self.visualizer.should_save() and image_orig_cpu is not None:
