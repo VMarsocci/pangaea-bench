@@ -45,9 +45,12 @@ BUILD_NEEDS_WEIGHTS = {
     "terramind_optical_tiny": "loads the checkpoint inside the constructor",
 }
 SKIP = {"unet_encoder_mi": "README: 'There is no multi-temporal UNet supported.'"}
-# torch.hub.load without trust_repo=True: non-interactive jobs die with
-# "Exception: Untrusted repository." on the torch version pinned in uv.lock.
-HUB_UNTRUSTED = {"anysat", "mmearth", "mmearth_optical"}
+# fetch their (pinned) model code from GitHub via torch.hub at build time
+NEEDS_NETWORK = {"anysat", "mmearth", "mmearth_optical"}
+# configs/encoder/anysat.yaml: patch_size is in metres; 10 m on 10 m S2 = one token per pixel
+# (50k tokens for a 224 tile), so attention needs far more than a 12 GB GPU (225 GiB for
+# the sliding eval). Left for the contributors: changing it changes the protocol.
+MEMORY_HEAVY = {"anysat": "patch_size: 10 (metres) -> per-pixel tokens, OOM"}
 
 
 def encoder_overrides(name: str) -> list[str]:
@@ -64,11 +67,11 @@ def encoder_params():
             marks.append(pytest.mark.skip(reason=SKIP[name]))
         if name in BUILD_NEEDS_WEIGHTS:
             marks.append(pytest.mark.weights)
-        if name in HUB_UNTRUSTED:
-            marks.append(pytest.mark.xfail(
-                reason="torch.hub.load(...) without trust_repo=True fails non-interactively",
-                strict=False,
-            ))
+        if name in NEEDS_NETWORK:
+            marks.append(pytest.mark.network)
+        if name in MEMORY_HEAVY:
+            marks.append(pytest.mark.xfail(reason=MEMORY_HEAVY[name], strict=False,
+                                           raises=torch.OutOfMemoryError))
         out.append(pytest.param(name, marks=marks, id=name))
     return out
 
@@ -172,11 +175,7 @@ def test_seg_sliding_eval_full_tile(encoder_name, device):
 
 
 # README examples that fail identically on main (checked against main's code).
-README_PRE_EXISTING = {
-    "satlasnet_mi": "satlasnet_mi + seg_upernet_mt_ltae: 1024 vs 128 channel mismatch (same on main)",
-    "vit_scratch": "seg_default crops 224 > croptypemapping's 64px tiles; needs seg_resize (same on main)",
-    "biomassters-prithvi-reg_upernet": "single-temporal example lacks dataset.multi_temporal=1 (same on main)",
-}
+README_PRE_EXISTING: dict[str, str] = {}
 
 
 def _readme_train_cases():

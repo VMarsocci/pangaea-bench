@@ -11,7 +11,7 @@ from tests.conftest import ALL_ENCODERS, REPO, compose_cfg
 ALL_DATASETS = sorted(p.stem for p in (REPO / "configs" / "dataset").glob("*.yaml"))
 # Known issues that predate the PR (identical config on main). Evaluators use
 # len(classes) as num_classes, so this is worth fixing separately.
-PRE_EXISTING = {"mbigearthnet": "classes: [''] but num_classes: 43 (same on main)"}
+PRE_EXISTING: dict[str, str] = {}
 
 
 def readme_commands() -> list[tuple[int, str, list[str]]]:
@@ -126,10 +126,13 @@ def test_schema_rejects_wrong_type():
         OmegaConf.merge(schema, OmegaConf.create({"batch_size": "eight"}))
 
 
-def test_schema_keys_are_used_by_test_yaml():
-    """The schema advertises cross_test_* keys; run.py actually reads dataset/root_path."""
-    test_yaml = OmegaConf.load(REPO / "configs" / "test.yaml")
+def test_schema_covers_train_and_test_yaml_keys():
+    """Every scalar top-level key of train.yaml/test.yaml is validated by the schema,
+    and the schema has no keys that neither file defines."""
     schema = OmegaConf.structured(PangaeaConfig)
-    unused = [k for k in schema if k.startswith("cross_test_") and k not in test_yaml]
-    if unused:
-        pytest.xfail(f"schema keys never read by run.py/test.yaml: {unused}")
+    yaml_keys = set()
+    for name in ("train", "test"):
+        y = OmegaConf.load(REPO / "configs" / f"{name}.yaml")
+        yaml_keys |= {k for k in y if k != "defaults"}
+    assert yaml_keys - set(schema) == set(), "keys missing from schema"
+    assert set(schema) - yaml_keys == set(), "schema keys no yaml defines"

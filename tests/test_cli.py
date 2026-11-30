@@ -134,9 +134,8 @@ def test_seg_test_mode_saves_predictions_and_visualizations(seg_exp, tmp_path, s
          "save_visualizations=true", "max_samples_to_visualize=3", f"save_output_dir={out}",
          "test_log_name=vis.log"], REPO, synth_dir, tmp_path)
     saved = sorted(p.name for p in (out / "predictions").glob("*.tif"))
-    assert len(saved) == 3 and set(saved) <= {f"test_{i:03d}.tif" for i in range(4)}
+    assert saved == ["test_000.tif", "test_001.tif", "test_002.tif"], "first N, in order"
     assert len(list((out / "visualizations").glob("*.png"))) == 3
-    # NB: which 3 is arbitrary: the test loader uses DistributedSampler(shuffle=True)
 
 
 def test_cross_test_on_other_dataset(seg_exp, tmp_path, synth_dir):
@@ -171,11 +170,6 @@ def test_final_ckpt_option(seg_exp, tmp_path, synth_dir):
 def test_task_train_and_test(kind, tmp_path, synth_dir):
     exp = train(kind, tmp_path, synth_dir)
     assert re.search(r"\[test\]", log_text(exp, "train.log")), "no test metrics after training"
-    if kind == "knn":
-        # run.py calls evaluate(decoder, "test_model", ckpt) but KNNClassificationEvaluator's
-        # 2nd positional arg is train_loader, and test-only mode never builds a train loader
-        # -> TypeError. Identical on main.
-        pytest.xfail("k-NN test-only mode passes 'test_model' as train_loader (same on main)")
     run(["--config-name=test", f"ckpt_dir={exp}"], REPO, synth_dir, tmp_path)
     assert (exp / "test.log-0").exists()
 

@@ -42,3 +42,6 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: uv sync --all-groups
       - run: uv run pytest tests/test_imports.py -v
+      # CPU-only unit tests: configs, evaluators, preprocessing, detection, sampling.
+      # GPU end-to-end runs, encoder matrix, torch.hub and weight downloads are run locally.
+      - run: uv run pytest tests -m "not slow and not gpu and not network and not weights" -v

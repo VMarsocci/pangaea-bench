@@ -252,21 +252,21 @@ def test_visualizer_overwrite_false_uses_step_subdirs(dist_env, tmp_path):
     assert {p.name for p in (tmp_path / "predictions").iterdir()} == {"epoch_0", "epoch_1"}
 
 
-def test_saved_predictions_are_georeferenced(dist_env, tmp_path):
-    """test.yaml documents save_predictions as 'GeoTIFF (... same name as input)'.
-
-    The visualizer writes with tifffile and never receives the input's transform/CRS,
-    so the outputs cannot be overlaid on the source imagery.
-    """
+def test_prediction_format_is_documented_honestly(dist_env, tmp_path):
+    """Saved predictions are plain TIFFs (no CRS/transform): docs must not claim GeoTIFF."""
     import rasterio
+
+    from tests.conftest import REPO
 
     samples, _, _ = seg_samples(n=1)
     ev = SegEvaluator(loader(samples, ["a", "b", "c"]), tmp_path, torch.device("cpu"),
                       inference_mode="whole", save_predictions=True)
     ev.evaluate(Wrapped(onehot_from_channel0(3)), "m")
     with rasterio.open(next((tmp_path / "predictions").glob("*.tif"))) as src:
-        if src.crs is None:
-            pytest.xfail("saved predictions carry no CRS/transform (plain TIFF)")
+        georeferenced = src.crs is not None
+    docs = (REPO / "configs" / "test.yaml").read_text()
+    if not georeferenced:
+        assert "GeoTIFF" not in docs
 
 
 # ------------------------------------------------------------- preprocessing

@@ -128,5 +128,17 @@ def test_task_names_used_by_run_py_are_supported():
             get_subset_indices(ds, task=t, strategy="stratified", label_fraction=0.5, logger=LOG)
         except Exception as e:  # noqa: BLE001
             unsupported.append(f"{t}: {type(e).__name__}: {str(e)[:80]}")
-    if unsupported:
-        pytest.xfail("stratified subsetting unsupported for: " + "; ".join(unsupported))
+    assert not unsupported, unsupported
+
+
+def test_multilabel_stratified_keeps_rare_labels():
+    g = torch.Generator().manual_seed(0)
+    rates = torch.tensor([0.6, 0.3, 0.02])  # label 2 is rare
+    items = [{"target": (torch.rand(3, generator=g) < rates).float()} for _ in range(500)]
+    ds = FakeDS(items)
+    seed_all(0)
+    idx = check_indices(get_subset_indices(ds, task="linear_classification_multi_label",
+                                           strategy="stratified", label_fraction=0.1,
+                                           logger=LOG), len(ds))
+    assert abs(len(idx) - 50) <= 10
+    assert any(items[i]["target"][2] > 0 for i in idx), "rare label dropped"

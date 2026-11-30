@@ -26,6 +26,7 @@ def pytest_configure(config):
         ("gpu", "needs a CUDA device"),
         ("slow", "slow test"),
         ("weights", "downloads pretrained weights (opt-in)"),
+        ("network", "fetches model code from the internet (torch.hub)"),
     ]:
         config.addinivalue_line("markers", f"{name}: {doc}")
 
