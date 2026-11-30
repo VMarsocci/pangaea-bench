@@ -1,7 +1,7 @@
 """Prediction visualization utilities for the Pangaea evaluation pipeline.
 
 Supports segmentation, regression, and classification tasks.
-Saves raw predictions as GeoTIFF and/or visual comparison panels as PNG.
+Saves raw predictions as TIFF (no georeferencing) and/or visual comparison panels as PNG.
 """
 
 from __future__ import annotations
@@ -111,7 +111,7 @@ def _get_sample_name(metadata: Any, global_idx: int) -> str:
 
 
 class PredictionVisualizer:
-    """Handles saving of raw predictions (GeoTIFF) and visual panels (PNG).
+    """Handles saving of raw predictions (TIFF, no CRS/transform) and visual panels (PNG).
 
     Parameters
     ----------
@@ -119,7 +119,7 @@ class PredictionVisualizer:
         Root directory for outputs.  Two subdirectories are created:
         ``predictions/`` for raw .tif files and ``visualizations/`` for .png panels.
     save_predictions:
-        Save the raw model output as a GeoTIFF (same name as input sample).
+        Save the raw model output as a TIFF named after the input sample (no CRS/transform).
     save_visualizations:
         Save a side-by-side comparison panel: input RGB | ground truth | prediction
         (plus an error map for regression).

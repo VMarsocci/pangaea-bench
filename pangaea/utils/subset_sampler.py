@@ -87,6 +87,37 @@ def balance_cls_indices(
      return selected_idx, other_idx
 
 
+def balance_multilabel_indices(
+        dataset: GeoFMDataset | GeoFMSubset,
+        strategy,
+        label_fraction=1.0,
+        logger=None):
+    """Multi-label: bucket each sample by its rarest positive label (samples with no
+    positive label form one bucket), then select stratified across buckets, or the
+    rarest buckets first for 'oversampled'. Keeps rare labels represented."""
+    targets = np.stack([np.asarray(dataset[i]["target"], dtype=float) for i in range(len(dataset))])
+    freq = (targets > 0).sum(axis=0)
+    keys = []
+    for row in targets:
+        pos = np.flatnonzero(row > 0)
+        keys.append(int(pos[np.argmin(freq[pos])]) if len(pos) else -1)
+    if strategy == "stratified":
+        buckets = defaultdict(list)
+        for idx, key in enumerate(keys):
+            buckets[key].append(idx)
+        selected_idx = []
+        for indices in buckets.values():
+            n = int(max(1, len(indices) * label_fraction))
+            selected_idx.extend(np.random.choice(indices, n, replace=False))
+    elif strategy == "oversampled":
+        rarity = [freq[k] if k >= 0 else np.inf for k in keys]
+        selected_idx = np.argsort(rarity, kind="stable")[: int(len(dataset) * label_fraction)]
+    else:
+        raise NotImplementedError(strategy)
+    other_idx = list(set(range(len(dataset))) - set(int(i) for i in selected_idx))
+    return selected_idx, other_idx
+
+
 def balance_det_indices(
         dataset:GeoFMDataset|GeoFMSubset,
         strategy,
@@ -270,6 +301,11 @@ def get_subset_indices(dataset: GeoFMDataset,
         )
         return indices
     
+    elif task.endswith("multi_label"):
+        indices, _ = balance_multilabel_indices(
+            dataset, strategy=strategy, label_fraction=label_fraction, logger=logger
+        )
+
     elif task in ("classification", "linear_classification", "knn_probe"):
          indices, _ = balance_cls_indices(
              dataset, strategy=strategy, label_fraction=label_fraction, logger=logger

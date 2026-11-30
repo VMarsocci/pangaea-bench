@@ -2736,7 +2736,7 @@ def build_terrammind_vit(
         if loaded_keys.missing_keys:
             logger.warning(f"Missing keys in encoder_weights {encoder_weights}: {loaded_keys.missing_keys}")
         if loaded_keys.unexpected_keys:
-            logger.warning(f"Missing keys in encoder_weights {encoder_weights}: {loaded_keys.missing_keys}")
+            logger.warning(f"Unexpected keys in encoder_weights {encoder_weights}: {loaded_keys.unexpected_keys}")
 
     # elif pretrained:
     #     # Load model from Hugging Face

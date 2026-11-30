@@ -1,3 +1,4 @@
+from pangaea.utils.hub import load_pinned_hub_model
 from logging import Logger
 from pathlib import Path
 
@@ -40,8 +41,9 @@ class AnySat_Encoder(Encoder):
         self.output = output
         self.output_modality = output_modality
 
-        self.model = torch.hub.load(
+        self.model = load_pinned_hub_model(
             "gastruc/anysat",
+            "5f6f475e1a22ce5e3a56a5b18f4ed6d24eca2a4a",
             "anysat",
             pretrained=False,
             model_size=model_size,

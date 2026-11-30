@@ -1,3 +1,4 @@
+import logging
 import math
 import numbers
 import random
@@ -236,6 +237,12 @@ class BandPadding(BasePreprocessor):
                 )
         if not self.used_bands_indices:
             raise ValueError("No nontrivial input bands after BandPadding!")
+        missing = [k for k in meta["encoder_bands"] if k not in meta["data_bands"]]
+        if missing:
+            logging.getLogger().warning(
+                f"BandPadding: encoder modalities {missing} are not provided by the dataset "
+                f"and will be filled with {self.fill_value}."
+            )
 
     def __call__(
         self, data: dict[str, torch.Tensor | dict[str, torch.Tensor]]

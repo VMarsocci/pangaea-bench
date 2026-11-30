@@ -13,16 +13,18 @@ from typing import Optional
 
 @dataclass
 class PangaeaConfig:
-    # Runtime                                                           
+    # Runtime
     train: bool = True
     seed: int = 234
     work_dir: str = "./data/results/"
 
-    # Logging                                                           
+    # Logging
     use_wandb: bool = False
+    wandb_offline: bool = False
+    wandb_offline_sync_communication_dir: str = "~/.wandb_osh_communication"
     wandb_run_id: Optional[str] = None
 
-    # Data loading                                                      
+    # Data loading
     num_workers: int = 4
     batch_size: int = 8
     test_num_workers: int = 4
@@ -38,10 +40,8 @@ class PangaeaConfig:
     data_replicate: int = 1
     use_final_ckpt: bool = False
 
-    # Cross-testing
-    cross_test_dataset: Optional[str] = None
-    cross_test_root_path: Optional[str] = None
-    cross_test_preprocessing: Optional[str] = None
+    # Cross-testing (test.yaml: pass dataset=/preprocessing= groups; these override paths/logs)
+    root_path: Optional[str] = None
     test_log_name: Optional[str] = None
 
     # Prediction output

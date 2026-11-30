@@ -329,7 +329,8 @@ torchrun --nnodes=1 --nproc_per_node=1 pangaea/run.py \
    decoder=reg_upernet \
    preprocessing=reg_default \
    criterion=mse \
-   task=regression
+   task=regression \
+   dataset.multi_temporal=1
 ```
 To use SatlasNet encoder, the `configs/encoder/satlasnet_si.yaml` is required.
 To overwrite parameters, please check the Single Temporal Semantic Segmentation example.
@@ -472,7 +473,7 @@ torchrun --nnodes=1 --nproc_per_node=1 pangaea/run.py \
    dataset=croptypemapping \
    encoder=vit_scratch \
    decoder=seg_upernet_mt_ltae \
-   preprocessing=seg_default \
+   preprocessing=seg_resize \
    criterion=cross_entropy \
    task=segmentation \
    task.evaluator.inference_mode=whole \

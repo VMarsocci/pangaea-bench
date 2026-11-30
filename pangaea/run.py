@@ -63,6 +63,40 @@ def get_exp_info(hydra_config: HydraConf) -> dict[str, str]:
     return exp_info
 
 
+def build_knn_train_loader(cfg, collate_fn, task_name, logger) -> DataLoader:
+    """Train loader used to (re)build the k-NN feature bank, same recipe as training."""
+    preprocessor = instantiate(
+        cfg.preprocessing.train,
+        dataset_cfg=cfg.dataset,
+        encoder_cfg=cfg.encoder,
+        _recursive_=False,
+    )
+    raw = instantiate(cfg.dataset, split="train")
+    if 0 < cfg.limited_label_train < 1:
+        indices = get_subset_indices(
+            raw,
+            task=task_name,
+            strategy=cfg.limited_label_strategy,
+            label_fraction=cfg.limited_label_train,
+            num_bins=cfg.stratification_bins,
+            logger=logger,
+        )
+        raw = GeoFMSubset(raw, indices)
+    dataset = GeoFMDataset(raw, preprocessor, cfg.data_replicate)
+    return DataLoader(
+        dataset,
+        sampler=DistributedSampler(dataset),
+        batch_size=cfg.batch_size,
+        num_workers=cfg.num_workers,
+        pin_memory=True,
+        persistent_workers=False,
+        worker_init_fn=seed_worker,
+        generator=get_generator(cfg.seed),
+        drop_last=True,
+        collate_fn=collate_fn,
+    )
+
+
 @hydra.main(version_base=None, config_path="../configs", config_name="train")
 def main(cfg: DictConfig) -> None:
     """Geofm-bench main function.
@@ -207,7 +241,8 @@ def main(cfg: DictConfig) -> None:
         collate_fn = get_collate_fn(modalities)
 
     # training
-    if train_run or cfg.task.trainer.model == "knn_probe":
+    is_knn = "KNN" in cfg.task.trainer._target_
+    if train_run:
         # get preprocessor
         train_preprocessor = instantiate(
             cfg.preprocessing.train,
@@ -287,7 +322,7 @@ def main(cfg: DictConfig) -> None:
 
         val_loader = DataLoader(
             val_dataset,
-            sampler=DistributedSampler(val_dataset),
+            sampler=DistributedSampler(val_dataset, shuffle=False),
             batch_size=cfg.test_batch_size,
             num_workers=cfg.test_num_workers,
             pin_memory=True,
@@ -340,7 +375,7 @@ def main(cfg: DictConfig) -> None:
 
     test_loader = DataLoader(
         test_dataset,
-        sampler=DistributedSampler(test_dataset),
+        sampler=DistributedSampler(test_dataset, shuffle=False),
         batch_size=cfg.test_batch_size,
         num_workers=cfg.test_num_workers,
         pin_memory=True,
@@ -365,10 +400,29 @@ def main(cfg: DictConfig) -> None:
     else:
         model_ckpt_path = get_best_model_ckpt_path(exp_dir)
 
-    if model_ckpt_path is None and not cfg.task.trainer.model_name == "knn_probe":
+    if model_ckpt_path is None and not is_knn:
         raise ValueError(f"No model checkpoint found in {exp_dir}")
 
-    test_evaluator.evaluate(decoder, "test_model", model_ckpt_path)
+    if is_knn:
+        # the k-NN probe needs a feature bank from the train split; in test-only mode
+        # no train loader exists yet, so build one with the training-time recipe
+        if not train_run:
+            knn_task = (
+                "knn_probe_multi_label"
+                if cfg.task.evaluator.get("multi_label", False)
+                else "knn_probe"
+            )
+            train_loader = build_knn_train_loader(cfg, collate_fn, knn_task, logger)
+        # KNNTrainer only writes a placeholder checkpoint ({"knn_probe": True}): the probe
+        # has no trained weights (frozen encoder + feature bank), so nothing to load
+        test_evaluator.evaluate(
+            decoder,
+            train_loader=train_loader,
+            model_name="test_model",
+            model_ckpt_path=None,
+        )
+    else:
+        test_evaluator.evaluate(decoder, "test_model", model_ckpt_path)
 
     if cfg.use_wandb and rank == 0:
         wandb.finish()

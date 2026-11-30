@@ -24,8 +24,53 @@ bands:
     - B11
     - B12
 
-classes:  ['']
-distribution: [0,]
+# 43 GeoBench m-bigearthnet labels, in task_specs.pkl order
+classes:
+  - "Agro-forestry areas"
+  - "Airports"
+  - "Annual crops associated with permanent crops"
+  - "Bare rock"
+  - "Beaches, dunes, sands"
+  - "Broad-leaved forest"
+  - "Burnt areas"
+  - "Coastal lagoons"
+  - "Complex cultivation patterns"
+  - "Coniferous forest"
+  - "Construction sites"
+  - "Continuous urban fabric"
+  - "Discontinuous urban fabric"
+  - "Dump sites"
+  - "Estuaries"
+  - "Fruit trees and berry plantations"
+  - "Green urban areas"
+  - "Industrial or commercial units"
+  - "Inland marshes"
+  - "Intertidal flats"
+  - "Land principally occupied by agriculture, with significant areas of natural vegetation"
+  - "Mineral extraction sites"
+  - "Mixed forest"
+  - "Moors and heathland"
+  - "Natural grassland"
+  - "Non-irrigated arable land"
+  - "Olive groves"
+  - "Pastures"
+  - "Peatbogs"
+  - "Permanently irrigated land"
+  - "Port areas"
+  - "Rice fields"
+  - "Road and rail networks and associated land"
+  - "Salines"
+  - "Salt marshes"
+  - "Sclerophyllous vegetation"
+  - "Sea and ocean"
+  - "Sparsely vegetated areas"
+  - "Sport and leisure facilities"
+  - "Transitional woodland/shrub"
+  - "Vineyards"
+  - "Water bodies"
+  - "Water courses"
+# multi-label: fraction of train samples where each label is present (does not sum to 1)
+distribution: [0.0924, 0.0215, 0.0514, 0.0267, 0.0333, 0.2896, 0.0113, 0.0263, 0.2424, 0.2388, 0.0232, 0.0457, 0.211, 0.0208, 0.0231, 0.0466, 0.0281, 0.0795, 0.0406, 0.0232, 0.2631, 0.0425, 0.2707, 0.0447, 0.051, 0.3364, 0.0669, 0.2125, 0.0495, 0.0756, 0.0139, 0.0402, 0.0403, 0.0114, 0.0323, 0.06, 0.0953, 0.0249, 0.0519, 0.2919, 0.0491, 0.0896, 0.0578]
 
 # data stats
 data_mean:

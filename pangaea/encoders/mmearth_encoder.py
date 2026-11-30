@@ -1,3 +1,4 @@
+from pangaea.utils.hub import load_pinned_hub_model
 import math
 from collections import OrderedDict
 from logging import Logger
@@ -49,8 +50,9 @@ class MMEarthConvNeXtV2Encoder(Encoder):
         if not self.modalities:
             raise ValueError("MMEarthConvNeXtV2Encoder requires 'optical' or 'sar' in input_bands.")
 
-        self.model = torch.hub.load(
+        self.model = load_pinned_hub_model(
             "vishalned/MMEarth-train",
+            "1f368b313a19b9f940578645643553f9dfdbde70",
             "MPMAE",
             model_name=self.mmearth_model_name,
             ckpt_name=self.ckpt_name,

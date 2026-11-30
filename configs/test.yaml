@@ -18,7 +18,7 @@ root_path: null
 test_log_name: null
 
 # PREDICTION OUTPUT
-# save_predictions: save raw model output as GeoTIFF (one file per sample, same name as input)
+# save_predictions: save raw model output as TIFF, one file per sample named after the input (no georeferencing)
 # save_visualizations: save RGB comparison panels as PNG (input | GT | prediction [| error])
 # save_output_dir: root directory for outputs; defaults to the experiment directory if null
 # max_samples_to_visualize: max samples to save (-1 = all)
