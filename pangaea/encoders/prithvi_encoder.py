@@ -201,6 +201,7 @@ class Prithvi_Encoder(Encoder):
 
         self.num_frames = 1
 
+        old_proj = self.patch_embed.proj
         self.patch_embed = PatchEmbed(
             self.input_size,
             self.patch_size,
@@ -219,9 +220,17 @@ class Prithvi_Encoder(Encoder):
         )
         self.pos_embed.data.copy_(torch.from_numpy(pos_embed).float().unsqueeze(0))
 
-        # initialize patch_embed like nn.Linear (instead of nn.Conv2d)
-        w = self.patch_embed.proj.weight.data
-        torch.nn.init.xavier_uniform_(w.view([w.shape[0], -1]))
+        # keep the (possibly pretrained) patch projection: its kernel spans one tubelet,
+        # not the number of frames, so the weights carry over unchanged. Re-initialising
+        # here would throw away the loaded weights (and freeze a random layer when
+        # finetune=false), see issue #168.
+        new_proj = self.patch_embed.proj
+        if old_proj.weight.shape != new_proj.weight.shape:
+            raise ValueError(
+                f"enforce_single_temporal: patch projection shape changes "
+                f"{tuple(old_proj.weight.shape)} -> {tuple(new_proj.weight.shape)}"
+            )
+        self.patch_embed.proj = old_proj
 
 class PatchEmbed(nn.Module):
     """Frames of 2D Images to Patch Embedding
