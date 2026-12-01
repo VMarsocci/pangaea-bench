@@ -305,6 +305,10 @@ class SegMTUPerNet(SegUPerNet):
     def get_decoder_in_channels(
         self, multi_temporal_strategy: str | None, encoder: Encoder
     ) -> list[int]:
+        # encoders that merge time themselves (e.g. SatlasNet MI) bypass the LTAE (tmap=None),
+        # so the neck must take their native channels
+        if encoder.multi_temporal and not encoder.multi_temporal_output:
+            return encoder.output_dim
         if multi_temporal_strategy == "ltae":
             # if the encoder output channels vary we must use an adaptor before the LTAE
             ltae_in_channels = max(encoder.output_dim)
