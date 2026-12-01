@@ -34,6 +34,9 @@ PAIRING = {
     "vit_scratch": ["finetune=True"],
     # vit_mi requires (B C T H W) input -> multi-temporal dataset (pre-existing constraint)
     "vit_mi": ["dataset=pastis", "decoder=seg_upernet_mt_ltae", "preprocessing=seg_resize"],
+    # RAMEN: output_res sets the token grid (512 px * 10 m / 160 m = 32x32); the
+    # default 40 m (128x128 tokens on a 512 px tile) does not fit a 12 GB GPU
+    "ramen": ["encoder.output_res=160.0"],
 }
 # Encoders whose constructor itself needs the checkpoint / network.
 BUILD_NEEDS_WEIGHTS = {
@@ -48,7 +51,7 @@ SKIP = {"unet_encoder_mi": "README: 'There is no multi-temporal UNet supported.'
 # fetch their (pinned) model code from GitHub via torch.hub at build time
 NEEDS_NETWORK = {"anysat", "mmearth", "mmearth_optical"}
 # per-encoder sliding-window batch for the full-tile eval test (fits a 12 GB GPU)
-SLIDE_BATCH = {"anysat": 2}  # ~2 GiB per 224 px tile at patch_size 80 m
+SLIDE_BATCH = {"anysat": 2, "ramen": 1}  # anysat: ~2 GiB per 224 px tile at patch_size 80 m
 MEMORY_HEAVY: dict[str, str] = {}
 
 

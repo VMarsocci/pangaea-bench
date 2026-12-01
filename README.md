@@ -75,6 +75,7 @@ For the moment, we support the following **models**:
 |  [AnySat](https://arxiv.org/abs/2412.14123)     | AnySat: One Earth Observation Model for Many Resolutions, Scales, and Modalities | [link](https://huggingface.co/g-astruc/AnySat) | JEPA, Multi-resolution |
 |  [MMEarth](https://arxiv.org/abs/2405.02771)    | MMEarth: Exploring Multi-Modal Pretext Tasks For Geospatial Representation Learning | [link](https://github.com/vishalned/MMEarth-train) | ConvNeXt V2, Multi-modal pretext |
 |  [DINOv3](https://arxiv.org/abs/2508.10104)     | DINOv3 | [link](https://github.com/facebookresearch/dinov3) | Self-distillation, ViT/ConvNeXt (incl. satellite weights) |
+|  [RAMEN](https://arxiv.org/abs/2512.05025)      | RAMEN: Resolution-Adjustable Multimodal Encoder for Earth Observation | [link](https://huggingface.co/nicolashoudre/RAMEN) | Any modality / bands / resolution, adjustable output GSD |
 |  timm backbones                                 | Generic [timm](https://github.com/huggingface/pytorch-image-models) encoders (e.g. ConvNeXt, ResNet-50) | [link](https://github.com/huggingface/pytorch-image-models) | Supervised ImageNet baselines |
 
 Encoder configs are in `configs/encoder/`, e.g. `terramind_tiny`, `terramind_base`, `terramind_large` (+ `*_optical`), `thor`, `prithvi2_100m/300m/600m`, `skysense_s1/s2/s2s1/vhr`, `clay_v1_5`, `galileo`, `anysat`, `mmearth` (+ `mmearth_optical`), `dinov3_vits16/vitb16/vitl16/vitl16_sat`, `dinov3_convnext_small/base/large`, `convnext_xlarge_in22k_ft_in1k`, `resnet50_a1_in1k`.
