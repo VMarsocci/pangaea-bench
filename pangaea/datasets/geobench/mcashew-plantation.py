@@ -6,14 +6,7 @@ from pathlib import Path
 from pangaea.datasets.base import RawGeoFMDataset
 from pangaea.datasets.utils import decompress_zip_with_progress
 from huggingface_hub import HfApi, hf_hub_download
-import subprocess
-import sys
-try:
-    import geobench
-except ImportError:
-    print("geobench not found. Installing via pip...")
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "--no-deps", "geobench"])
-    import geobench
+from pangaea.datasets.geobench import geobench_reader as geobench
 
 
 class mCashewPlant(RawGeoFMDataset):
