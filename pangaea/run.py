@@ -6,6 +6,7 @@ import time
 
 import hydra
 import torch
+import wandb_osh
 from hydra.conf import HydraConf
 from hydra.core.hydra_config import HydraConfig
 from hydra.utils import instantiate
@@ -13,12 +14,13 @@ from omegaconf import DictConfig, OmegaConf
 from torch.utils.data import DataLoader
 from torch.utils.data.distributed import DistributedSampler
 
+from pangaea.conf.schema import PangaeaConfig
 from pangaea.datasets.base import GeoFMDataset, GeoFMSubset, RawGeoFMDataset
 from pangaea.decoders.base import Decoder
 from pangaea.encoders.base import Encoder
 from pangaea.engine.evaluator import Evaluator
 from pangaea.engine.trainer import Trainer
-from pangaea.utils.collate_fn import get_collate_fn
+from pangaea.utils.collate_fn import get_collate_fn, get_det_collate_fn
 from pangaea.utils.logger import init_logger
 from pangaea.utils.subset_sampler import get_subset_indices
 from pangaea.utils.utils import (
@@ -28,6 +30,8 @@ from pangaea.utils.utils import (
     get_generator,
     seed_worker,
 )
+
+wandb_osh.set_log_level("ERROR")
 
 
 def get_exp_info(hydra_config: HydraConf) -> dict[str, str]:
@@ -59,6 +63,40 @@ def get_exp_info(hydra_config: HydraConf) -> dict[str, str]:
     return exp_info
 
 
+def build_knn_train_loader(cfg, collate_fn, task_name, logger) -> DataLoader:
+    """Train loader used to (re)build the k-NN feature bank, same recipe as training."""
+    preprocessor = instantiate(
+        cfg.preprocessing.train,
+        dataset_cfg=cfg.dataset,
+        encoder_cfg=cfg.encoder,
+        _recursive_=False,
+    )
+    raw = instantiate(cfg.dataset, split="train")
+    if 0 < cfg.limited_label_train < 1:
+        indices = get_subset_indices(
+            raw,
+            task=task_name,
+            strategy=cfg.limited_label_strategy,
+            label_fraction=cfg.limited_label_train,
+            num_bins=cfg.stratification_bins,
+            logger=logger,
+        )
+        raw = GeoFMSubset(raw, indices)
+    dataset = GeoFMDataset(raw, preprocessor, cfg.data_replicate)
+    return DataLoader(
+        dataset,
+        sampler=DistributedSampler(dataset),
+        batch_size=cfg.batch_size,
+        num_workers=cfg.num_workers,
+        pin_memory=True,
+        persistent_workers=False,
+        worker_init_fn=seed_worker,
+        generator=get_generator(cfg.seed),
+        drop_last=True,
+        collate_fn=collate_fn,
+    )
+
+
 @hydra.main(version_base=None, config_path="../configs", config_name="train")
 def main(cfg: DictConfig) -> None:
     """Geofm-bench main function.
@@ -66,6 +104,11 @@ def main(cfg: DictConfig) -> None:
     Args:
         cfg (DictConfig): main_config
     """
+    _schema = OmegaConf.structured(PangaeaConfig)
+    OmegaConf.merge(
+        _schema, OmegaConf.masked_copy(cfg, [k for k in _schema if k in cfg])
+    )
+
     # fix all random seeds
     fix_seed(cfg.seed)
     # distributed training variables
@@ -96,17 +139,59 @@ def main(cfg: DictConfig) -> None:
                 project="geofm-bench",
                 name=exp_name,
                 config=wandb_cfg,
+                mode="offline" if cfg.get("wandb_offline", False) else "online",
             )
             cfg["wandb_run_id"] = wandb.run.id
         OmegaConf.save(cfg, config_log_dir / "config.yaml")
 
     else:
+        test_cfg = cfg
         exp_dir = pathlib.Path(cfg.ckpt_dir)
         exp_name = exp_dir.name
-        logger_path = exp_dir / "test.log"
         # load training config
         cfg_path = exp_dir / "configs" / "config.yaml"
         cfg = OmegaConf.load(cfg_path)
+
+        cfg.train = False
+        cfg.ckpt_dir = str(exp_dir)
+
+        # preserve test-time runtime options from test config
+        for key in [
+            "use_wandb",
+            "wandb_offline",
+            "wandb_offline_sync_communication_dir",
+            "use_final_ckpt",
+            "test_batch_size",
+            "test_num_workers",
+            "test_log_name",
+            "save_predictions",
+            "save_visualizations",
+            "save_output_dir",
+            "max_samples_to_visualize",
+            "overwrite",
+        ]:
+            if key in test_cfg:
+                cfg[key] = test_cfg[key]
+
+        # optional cross-testing: evaluate checkpoint on another dataset or preprocessing
+        cross_test_dataset = test_cfg.get("dataset")
+        if cross_test_dataset:
+            cfg.dataset = cross_test_dataset
+
+        cross_test_preprocessing = test_cfg.get("preprocessing")
+        if cross_test_preprocessing:
+            cfg.preprocessing = cross_test_preprocessing
+
+        cross_test_root_path = test_cfg.get("root_path")
+        if cross_test_root_path:
+            cfg.dataset.root_path = cross_test_root_path
+
+        test_log_name = test_cfg.get("test_log_name")
+        if test_log_name:
+            logger_path = exp_dir / test_log_name
+        else:
+            logger_path = exp_dir / "test.log"
+
         if cfg.task.trainer.use_wandb and rank == 0:
             import wandb
 
@@ -117,6 +202,7 @@ def main(cfg: DictConfig) -> None:
                 config=wandb_cfg,
                 id=cfg.get("wandb_run_id"),
                 resume="allow",
+                mode="offline" if cfg.get("wandb_offline", False) else "online",
             )
 
     logger = init_logger(logger_path, rank=rank)
@@ -148,10 +234,15 @@ def main(cfg: DictConfig) -> None:
     )
 
     modalities = list(encoder.input_bands.keys())
-    collate_fn = get_collate_fn(modalities)
+    collate_kind = OmegaConf.select(cfg, "task.collate_fn") or "default"
+    if collate_kind == "detection":
+        collate_fn = get_det_collate_fn(modalities)
+    else:
+        collate_fn = get_collate_fn(modalities)
 
     # training
-    if train_run or cfg.task.trainer.model == "knn_probe":
+    is_knn = "KNN" in cfg.task.trainer._target_
+    if train_run:
         # get preprocessor
         train_preprocessor = instantiate(
             cfg.preprocessing.train,
@@ -169,6 +260,8 @@ def main(cfg: DictConfig) -> None:
         # get datasets
         raw_train_dataset: RawGeoFMDataset = instantiate(cfg.dataset, split="train")
         raw_val_dataset: RawGeoFMDataset = instantiate(cfg.dataset, split="val")
+        n_train_full = len(raw_train_dataset)
+        n_val_full = len(raw_val_dataset)
 
         if 0 < cfg.limited_label_train < 1:
             indices = get_subset_indices(
@@ -205,6 +298,12 @@ def main(cfg: DictConfig) -> None:
             f"Total number of train patches: {len(train_dataset)}\n"
             f"Total number of validation patches: {len(val_dataset)}\n"
         )
+        logger.info(
+            f"[samples] split=train used={len(raw_train_dataset)} full={n_train_full}"
+        )
+        logger.info(
+            f"[samples] split=val used={len(raw_val_dataset)} full={n_val_full}"
+        )
 
         # get train val data loaders
         train_loader = DataLoader(
@@ -223,7 +322,7 @@ def main(cfg: DictConfig) -> None:
 
         val_loader = DataLoader(
             val_dataset,
-            sampler=DistributedSampler(val_dataset),
+            sampler=DistributedSampler(val_dataset, shuffle=False),
             batch_size=cfg.test_batch_size,
             num_workers=cfg.test_num_workers,
             pin_memory=True,
@@ -262,7 +361,6 @@ def main(cfg: DictConfig) -> None:
 
         trainer.train()
 
-    
     # Evaluation
     test_preprocessor = instantiate(
         cfg.preprocessing.test,
@@ -277,7 +375,7 @@ def main(cfg: DictConfig) -> None:
 
     test_loader = DataLoader(
         test_dataset,
-        sampler=DistributedSampler(test_dataset),
+        sampler=DistributedSampler(test_dataset, shuffle=False),
         batch_size=cfg.test_batch_size,
         num_workers=cfg.test_num_workers,
         pin_memory=True,
@@ -286,18 +384,45 @@ def main(cfg: DictConfig) -> None:
         collate_fn=collate_fn,
     )
     test_evaluator: Evaluator = instantiate(
-        cfg.task.evaluator, val_loader=test_loader, exp_dir=exp_dir, device=device
+        cfg.task.evaluator,
+        val_loader=test_loader,
+        exp_dir=exp_dir,
+        device=device,
+        save_predictions=cfg.get("save_predictions", False),
+        save_visualizations=cfg.get("save_visualizations", False),
+        save_output_dir=cfg.get("save_output_dir", None) or str(exp_dir),
+        max_samples_to_visualize=cfg.get("max_samples_to_visualize", -1),
+        overwrite=cfg.get("overwrite", True),
     )
 
     if cfg.use_final_ckpt:
         model_ckpt_path = get_final_model_ckpt_path(exp_dir)
     else:
         model_ckpt_path = get_best_model_ckpt_path(exp_dir)
-        
-    if model_ckpt_path is None and not cfg.task.trainer.model_name == "knn_probe":
+
+    if model_ckpt_path is None and not is_knn:
         raise ValueError(f"No model checkpoint found in {exp_dir}")
-    
-    test_evaluator.evaluate(decoder, "test_model", model_ckpt_path)
+
+    if is_knn:
+        # the k-NN probe needs a feature bank from the train split; in test-only mode
+        # no train loader exists yet, so build one with the training-time recipe
+        if not train_run:
+            knn_task = (
+                "knn_probe_multi_label"
+                if cfg.task.evaluator.get("multi_label", False)
+                else "knn_probe"
+            )
+            train_loader = build_knn_train_loader(cfg, collate_fn, knn_task, logger)
+        # KNNTrainer only writes a placeholder checkpoint ({"knn_probe": True}): the probe
+        # has no trained weights (frozen encoder + feature bank), so nothing to load
+        test_evaluator.evaluate(
+            decoder,
+            train_loader=train_loader,
+            model_name="test_model",
+            model_ckpt_path=None,
+        )
+    else:
+        test_evaluator.evaluate(decoder, "test_model", model_ckpt_path)
 
     if cfg.use_wandb and rank == 0:
         wandb.finish()

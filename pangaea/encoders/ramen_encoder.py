@@ -15,6 +15,23 @@ import numpy as np
 from pangaea.encoders.base import Encoder
 from pangaea.encoders.pos_embed import get_1d_sincos_pos_embed_from_grid_torch, get_2d_sincos_pos_embed_with_resolution
 
+
+def _band_wavelengths(wavelengths: dict, input_bands: dict) -> dict:
+    """Wavelength (optical, nm) or polarisation name (sar) of every input band."""
+    missing = {
+        m: [b for b in bands if b not in (wavelengths.get(m) or {})]
+        for m, bands in input_bands.items()
+    }
+    missing = {m: b for m, b in missing.items() if b}
+    if missing:
+        raise ValueError(
+            f"RAMEN has no wavelength/polarisation for bands {missing}. Add them under "
+            f"'wavelengths' in configs/encoder/ramen.yaml (or override, e.g. "
+            f"+encoder.wavelengths.optical.B09=945.0)."
+        )
+    return {m: [wavelengths[m][b] for b in bands] for m, bands in input_bands.items()}
+
+
 class RAMEN_Encoder(Encoder):
     """
         Paper: https://arxiv.org/abs/2512.05025
@@ -78,7 +95,7 @@ class RAMEN_Encoder(Encoder):
         self.modalities = list(self.input_bands.keys())
         self.input_res = input_res
         self.output_res = output_res
-        self.wavelengths = {m: [wavelengths[m][band] for band in self.input_bands[m]] for m in self.modalities}
+        self.wavelengths = _band_wavelengths(wavelengths, self.input_bands)
         self.embed_dim = embed_dim
 
 
@@ -220,7 +237,7 @@ class RAMEN_Encoder(Encoder):
 
     def load_encoder_weights(self, logger: Logger) -> None:
         
-        pretrained_model = torch.load(self.encoder_weights, map_location="cpu", weights_only=False)
+        pretrained_model = torch.load(self.encoder_weights, map_location="cpu", weights_only=True)
         k = pretrained_model["state_dict"].keys()
         pretrained_encoder = {}
         incompatible_shape = {}
@@ -305,7 +322,7 @@ class RAMEN_Encoder_MonoTemporal(Encoder):
         self.modalities = self.input_bands.keys()
         self.input_res = input_res
         self.output_res = output_res
-        self.wavelengths = {m: [wavelengths[m][band] for band in self.input_bands[m]] for m in self.modalities}
+        self.wavelengths = _band_wavelengths(wavelengths, self.input_bands)
         self.embed_dim = embed_dim
 
         self.cls_token = nn.Parameter(torch.zeros(1, 1, embed_dim)) if class_token else None
@@ -425,7 +442,7 @@ class RAMEN_Encoder_MonoTemporal(Encoder):
 
     def load_encoder_weights(self, logger: Logger) -> None:
         
-        pretrained_model = torch.load(self.encoder_weights, map_location="cpu", weights_only=False)
+        pretrained_model = torch.load(self.encoder_weights, map_location="cpu", weights_only=True)
         k = pretrained_model["state_dict"].keys()
         pretrained_encoder = {}
         incompatible_shape = {}
