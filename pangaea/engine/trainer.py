@@ -1,4 +1,5 @@
 import copy
+import inspect
 import logging
 import operator
 import os
@@ -143,10 +144,13 @@ class Trainer:
         end_time = time.time()
         for batch_idx, data in enumerate(self.train_loader):
             image, target = data["image"], data["target"]
+            weights = data.get("weights", None)
             image = {
                 modality: value.to(self.device) for modality, value in image.items()
             }
             target = target.to(self.device)
+            if weights is not None:
+                weights = weights.to(self.device)
 
             self.training_stats["data_time"].update(time.time() - end_time)
 
@@ -154,7 +158,7 @@ class Trainer:
                 "cuda", enabled=self.enable_mixed_precision, dtype=self.precision
             ):
                 logits = self.model(image, output_shape=target.shape[-2:])
-                loss = self.compute_loss(logits, target)
+                loss = self.compute_loss(logits, target, weights=weights)
 
             self.optimizer.zero_grad()
 
@@ -265,7 +269,7 @@ class Trainer:
             f"Loaded model from {resume_path}. Resume training from epoch {self.start_epoch}"
         )
 
-    def compute_loss(self, logits: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+    def compute_loss(self, logits: torch.Tensor, target: torch.Tensor, weights: torch.Tensor | None = None) -> torch.Tensor:
         """Compute the loss.
 
         Args:
@@ -449,7 +453,7 @@ class LinearClassificationTrainer(Trainer):
         self.best_metric = float("-inf")
         self.best_metric_comp = operator.gt
 
-    def compute_loss(self, logits: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+    def compute_loss(self, logits: torch.Tensor, target: torch.Tensor, weights: torch.Tensor | None = None) -> torch.Tensor:
 
         return self.criterion(logits, target)
 
@@ -562,7 +566,7 @@ class KNNTrainer(Trainer):
             torch.save({"knn_probe": True}, dummy_path2)
 
     # never called
-    def compute_loss(self, logits, target): ...
+    def compute_loss(self, logits, target, weights=None): ...
     def compute_logging_metrics(self, logits, target): ...
 
 
@@ -631,7 +635,7 @@ class SegTrainer(Trainer):
         self.best_metric = float("-inf")
         self.best_metric_comp = operator.gt
 
-    def compute_loss(self, logits: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+    def compute_loss(self, logits: torch.Tensor, target: torch.Tensor, weights: torch.Tensor | None = None) -> torch.Tensor:
         """Compute the loss.
 
         Args:
@@ -760,8 +764,11 @@ class RegTrainer(Trainer):
         }
         self.best_metric = float("inf")
         self.best_metric_comp = operator.lt
+        self._criterion_accepts_weights = ( # compatibility for losses without weights argument
+            "weights" in inspect.signature(self.criterion.forward).parameters
+        )
 
-    def compute_loss(self, logits: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+    def compute_loss(self, logits: torch.Tensor, target: torch.Tensor, weights: torch.Tensor | None = None) -> torch.Tensor:
         """Compute the loss.
 
         Args:
@@ -771,14 +778,24 @@ class RegTrainer(Trainer):
         Returns:
             torch.Tensor: loss value.
         """
+        # pixels equal to ignore_index (no label, padding) carry no loss; when the
+        # dataset provides per-pixel weights and the criterion accepts them, the
+        # remaining pixels are weighted (binary weights = masking)
+        logits = logits.squeeze(dim=1)
+        valid = self._valid_mask(target)
+        if weights is not None and self._criterion_accepts_weights:
+            if valid is not None:
+                weights = weights * valid
+            return self.criterion(logits, target, weights=weights)
+        if valid is not None:
+            logits, target = logits[valid], target[valid]
+            if target.numel() == 0:
+                return logits.sum() * 0.0  # keeps the graph when no pixel is valid
+        return self.criterion(logits, target)
 
-        # sparse backprop
-        if self.train_loader.dataset.dataset_name == "AGBDLite" :
-            valid_mask = (target != self.train_loader.dataset.ignore_index)
-            logits = logits[valid_mask.unsqueeze(1)].unsqueeze(1)
-            target = target[valid_mask]
-
-        return self.criterion(logits.squeeze(dim=1), target)
+    def _valid_mask(self, target: torch.Tensor) -> torch.Tensor | None:
+        ignore_index = getattr(self.train_loader.dataset, "ignore_index", None)
+        return None if ignore_index is None else target != ignore_index
 
     @torch.no_grad()
     def compute_logging_metrics(
@@ -791,11 +808,11 @@ class RegTrainer(Trainer):
             target (torch.Tensor): target tensor.
         """
 
-        # sparse backprop
-        if self.train_loader.dataset.dataset_name == "AGBDLite" :
-            valid_mask = (target != self.train_loader.dataset.ignore_index)
-            logits = logits[valid_mask.unsqueeze(1)].unsqueeze(1)
-            target = target[valid_mask]
-
-        mse = F.mse_loss(logits.squeeze(dim=1), target)  
+        logits = logits.squeeze(dim=1)
+        valid = self._valid_mask(target)
+        if valid is not None:
+            logits, target = logits[valid], target[valid]
+            if target.numel() == 0:
+                return
+        mse = F.mse_loss(logits, target)
         self.training_metrics["MSE"].update(mse.item())

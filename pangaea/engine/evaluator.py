@@ -930,7 +930,7 @@ class RegEvaluator(Evaluator):
                 global_sample_idx += target.shape[0]
 
             # sparse backprop
-            if self.val_loader.dataset.dataset_name == "AGBDLite":
+            if getattr(self.val_loader.dataset, "ignore_index", None) is not None:
                 valid_mask = (target != self.val_loader.dataset.ignore_index)
                 logits = logits[valid_mask]
                 target = target[valid_mask]
