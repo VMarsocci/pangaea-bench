@@ -1,17 +1,10 @@
 import torch
 import os
 from pangaea.datasets.base import RawGeoFMDataset
-import subprocess
-import sys
 from pathlib import Path
 from huggingface_hub import HfApi, hf_hub_download
 from pangaea.datasets.utils import decompress_zip_with_progress
-try:
-    import geobench
-except ImportError:
-    print("geobench not found. Installing via pip...")
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "--no-deps", "geobench"])
-    import geobench
+from pangaea.datasets.geobench import geobench_reader as geobench
 
 
 class mPv4GerSeg(RawGeoFMDataset):
@@ -127,7 +120,7 @@ class mPv4GerSeg(RawGeoFMDataset):
             },
             "target": torch.tensor(label, dtype=torch.int64),
             "filename": filename,
-            "metadata": {},
+            "metadata": {"filename": filename},
         }
         
     def download(self, silent=False):
