@@ -44,6 +44,7 @@ dependencies = [
     "rasterio>=1.4.4",
     "rioxarray>=0.19.0",
     "scikit-learn>=1.8.0",
+    "scipy>=1.17.1",
     "tacoreader>=2.4.21",
     "tensorboard>=2.20.0",
     "tensorboardx>=2.6.5",

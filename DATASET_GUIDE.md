@@ -31,6 +31,7 @@ This document provides a detailed overview of the datasets used in this reposito
   - [PureForest](#pureforest)
 - [EverWatch (GEO-Bench-2)](#everwatch-geo-bench-2)
 - [NZ-Cattle Detection (GEO-Bench-2)](#nz-cattle-detection-geo-bench-2)
+- [CHC](#chc)
 
 ---
 
@@ -477,4 +478,19 @@ Note that `export GEO_BENCH_DIR=YOUR/PATH/DIR` is required.
    preprocessing=det_default \
    criterion=none \
    task=object_detection
+  ```
+
+### CHC
+
+- Canopy height change regression ([paper](https://arxiv.org/abs/2607.00638)): the target is the CHM difference between 2018 and 2023, the input a 6-year PlanetScope time series (4 bands, 1024x1024). Auto-downloads to `./data/chc`.
+- Pixels outside vegetation, invalid pixels and (on test) changes below the confidence threshold are set to `ignore_index` (-9999) and excluded from the loss and the metrics. The dataset also returns per-pixel `weights` (`weighting: var_inv | z_cutoff`).
+   ```
+    torchrun --nnodes=1 --nproc_per_node=1 pangaea/run.py \
+    --config-name=train \
+    dataset=chc \
+    encoder=dofa \
+    decoder=reg_upernet_mt_ltae \
+    preprocessing=reg_default \
+    criterion=mse \
+    task=regression
   ```
