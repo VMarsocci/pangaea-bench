@@ -269,32 +269,20 @@ class BandPadding(BasePreprocessor):
     def update_meta(self, meta):
         """Tracking the meta statistics/info for next processor."""
         meta["data_bands"] = meta["encoder_bands"]
+        fills = {"data_mean": self.fill_value, "data_std": 1.0,
+                 "data_min": self.fill_value, "data_max": self.fill_value}
         for k in self.avail_bands_mask.keys():
             size = self.avail_bands_mask[k].shape
-            meta["data_mean"][k] = torch.full(
-                size, fill_value=self.fill_value, dtype=torch.float
-            )
-            meta["data_std"][k] = torch.ones(size, dtype=torch.float)
-            meta["data_min"][k] = torch.full(
-                size, fill_value=self.fill_value, dtype=torch.float
-            )
-            meta["data_max"][k] = torch.full(
-                size, fill_value=self.fill_value, dtype=torch.float
-            )
-            # encoder-only modalities (e.g. SAR when the dataset is optical-only) stay zero-filled.
-            if k in self.used_bands_indices and self.used_bands_indices[k] is not None:
-                meta["data_mean"][k][self.avail_bands_mask[k]] = meta["data_mean"][k][
-                    self.used_bands_indices[k]
-                ]
-                meta["data_std"][k][self.avail_bands_mask[k]] = meta["data_std"][k][
-                    self.used_bands_indices[k]
-                ]
-                meta["data_min"][k][self.avail_bands_mask[k]] = meta["data_min"][k][
-                    self.used_bands_indices[k]
-                ]
-                meta["data_max"][k][self.avail_bands_mask[k]] = meta["data_max"][k][
-                    self.used_bands_indices[k]
-                ]
+            used = self.used_bands_indices.get(k)
+            for stat, fill in fills.items():
+                # read the incoming statistics before replacing them: padded bands get
+                # the fill value, available bands keep their own statistics.
+                # Encoder-only modalities (e.g. SAR for an optical-only dataset) stay filled.
+                old = meta[stat].get(k)
+                new = torch.full(size, fill_value=fill, dtype=torch.float)
+                if used is not None and old is not None:
+                    new[self.avail_bands_mask[k]] = torch.as_tensor(old, dtype=torch.float)[used]
+                meta[stat][k] = new
         return meta
 
 

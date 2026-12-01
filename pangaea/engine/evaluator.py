@@ -703,8 +703,10 @@ class SegEvaluator(Evaluator):
         iou = (intersection / (union + 1e-6)) * 100
 
         # Calculate precision and recall for each class
-        precision = intersection / (confusion_matrix.sum(dim=0) + 1e-6) * 100
-        recall = intersection / (confusion_matrix.sum(dim=1) + 1e-6) * 100
+        # confusion_matrix[pred, target]: row sums = predicted counts (TP + FP),
+        # column sums = target counts (TP + FN)
+        precision = intersection / (confusion_matrix.sum(dim=1) + 1e-6) * 100
+        recall = intersection / (confusion_matrix.sum(dim=0) + 1e-6) * 100
 
         # Calculate F1-score for each class
         f1 = 2 * (precision * recall) / (precision + recall + 1e-6)
@@ -873,7 +875,10 @@ class RegEvaluator(Evaluator):
 
         tag = f"Evaluating {model_name} on {self.split} set"
 
-        mse = torch.zeros(1, device=self.device)
+        # sum of squared errors and number of values, reduced over all ranks: the MSE
+        # does not depend on the batch size, the last partial batch or the world size
+        sq_err = torch.zeros(1, dtype=torch.float64, device=self.device)
+        n_values = torch.zeros(1, dtype=torch.float64, device=self.device)
         global_sample_idx = 0
 
         for batch_idx, data in enumerate(tqdm(self.val_loader, desc=tag)):
@@ -930,10 +935,12 @@ class RegEvaluator(Evaluator):
                 logits = logits[valid_mask]
                 target = target[valid_mask]
 
-            mse += F.mse_loss(logits, target)
+            sq_err += F.mse_loss(logits.float(), target.float(), reduction="sum").double()
+            n_values += target.numel()
 
-        torch.distributed.all_reduce(mse, op=torch.distributed.ReduceOp.SUM)
-        mse = mse / len(self.val_loader)
+        torch.distributed.all_reduce(sq_err, op=torch.distributed.ReduceOp.SUM)
+        torch.distributed.all_reduce(n_values, op=torch.distributed.ReduceOp.SUM)
+        mse = (sq_err / n_values.clamp_min(1)).float()
 
         metrics = {"MSE": mse.item(), "RMSE": torch.sqrt(mse).item()}
         self.log_metrics(metrics)
