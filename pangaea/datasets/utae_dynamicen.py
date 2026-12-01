@@ -11,7 +11,22 @@ from datetime import datetime
 # import random
 # from PIL import Image
 
+from pangaea.datasets import eotdl
 from pangaea.datasets.base import RawGeoFMDataset
+
+
+def image_path(root, folder, year_month, day):
+    """Daily image ``<folder>/<year-month>-<day>.npy``.
+
+    The original release and the EOTDL copy name days zero-padded (2018-01-05.npy), while
+    older preprocessed copies used 2018-01-5.npy. Both are accepted.
+    """
+    candidates = [os.path.join(root, folder, f"{year_month}-{int(day):02d}.npy"),
+                  os.path.join(root, folder, f"{year_month}-{day}.npy")]
+    for path in candidates:
+        if os.path.isfile(path):
+            return path
+    raise FileNotFoundError(f"{candidates[0]} does not exist")
 
 # from utils.registry import DATASET_REGISTRY
 
@@ -124,9 +139,7 @@ class DynamicEarthNet(RawGeoFMDataset):
         for f, ym in zip(self.files, self.year_months):
             images = []
             for date in self.sample_dates:
-                image_file = os.path.join(self.root_path, f[1:], f"{ym}-{date}.npy")
-                assert os.path.isfile(image_file), f"{image_file} does not exist"
-                images.append(image_file)
+                images.append(image_path(self.root_path, f[1:], ym, date))
             self.all_sequences.append(images)
 
     def __len__(self):
@@ -151,4 +164,4 @@ class DynamicEarthNet(RawGeoFMDataset):
 
     @staticmethod
     def download(self, silent=False):
-        pass
+        eotdl.download_dataset(self)

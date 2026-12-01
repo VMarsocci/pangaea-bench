@@ -1,7 +1,7 @@
 _target_: pangaea.datasets.fivebillionpixels.FiveBillionPixels
 dataset_name: FiveBillionPixels
 root_path: ./data/FiveBillionPixels/dom_adapt  # cross-sensor split (issue #157)
-download_url: False 
+download_url: null  # not on EOTDL yet: download manually
 auto_download: False
 
 img_size: 1000

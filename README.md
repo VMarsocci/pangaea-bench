@@ -1,13 +1,19 @@
-[![Tests](https://github.com/yurujaja/geofm-bench/actions/workflows/python-test.yml/badge.svg)](https://github.com/yurujaja/geofm-bench/actions/workflows/python-test.yml)
+[![Tests](https://github.com/VMarsocci/pangaea-bench/actions/workflows/python-test.yml/badge.svg)](https://github.com/VMarsocci/pangaea-bench/actions/workflows/python-test.yml)
 <p align="center">
   <img src=".github/pangaea-banner.png" alt="PANGAEA" width="480"/>
 </p>
 
 <p align="center">
+  <a href="https://ieeexplore.ieee.org/document/11272118">
+    <img
+      src="https://badgen.net/badge/paper/IEEE%20GRSM/blue"
+      alt="PANGAEA Paper (IEEE GRSM)"
+    />
+    </a>
   <a href="https://arxiv.org/abs/2412.04204">
     <img
       src="https://badgen.net/badge/paper/arXiv/red"
-      alt="PANGAEA Paper"
+      alt="PANGAEA Paper (arXiv)"
     />
     </a>
     <a href="https://www.eotdl.com/datasets">
@@ -25,7 +31,7 @@
    <a href="https://philabchallenges.vercel.app/pangaea/leaderboard">
       <img
          src="https://badgen.net/badge/Pangaea/Leaderboard/orange"
-         alt="PANGAEA Models"
+         alt="PANGAEA Leaderboard"
       />
    </a>
 </p>
@@ -35,10 +41,15 @@
 
 
 📢 **News**
- - [11/2026] **PANGAEA 2.0**: new encoders (TerraMind, THOR, Prithvi-EO-2.0, SkySense variants, Clay, Galileo, AnySat, MMEarth, DINOv3 and generic timm backbones), new datasets (FLAIR-2, SpaceNet 2/3, PureForest, HOT Buildings, EverWatch, NZ-Cattle, AGBD-Lite, regional Sen1Floods11 splits), a new [object detection](#object-detection) task, [cross-testing](#-cross-testing-on-a-different-dataset), automatic dataset downloads and a [uv-based setup](#️-setup).
+ - [12/2026] **PANGAEA 2.0**:
+   - **Models:** TerraMind (all sizes), THOR, Prithvi-EO-2.0, SkySense, Clay, Galileo, AnySat, MMEarth, DINOv3, RAMEN and generic timm backbones.
+   - **Datasets:** FLAIR-2, SpaceNet 2/3, PureForest, HOT Buildings, EverWatch, NZ-Cattle, AGBD-Lite, CHC and regional Sen1Floods11 splits.
+   - **Tasks and features:** [object detection](#object-detection), [cross-testing](#-cross-testing-on-a-different-dataset), per-pixel loss weights and `ignore_index` masking for regression.
+   - **Setup:** automatic downloads for almost all datasets and a [uv-based setup](SETUP.md) with CI tests.
+   - **Evaluation fixes:** precision/recall were swapped, the regression MSE depended on batch size and number of GPUs, and Prithvi's patch embedding was re-initialised with Siamese decoders. Some numbers differ from the paper.
+ - [02/2026] PANGAEA is published in [IEEE Geoscience and Remote Sensing Magazine](https://ieeexplore.ieee.org/document/11272118).
  - [04/06/2025] We integrate [Geo-Bench](https://arxiv.org/abs/2306.03831) Datasets, including six segmentation and six classification tasks.
- <!-- - [23/04/2025] we pushed a new version of the code, fixing different bugs (e.g. commands are working for all the datasets now, metric computation with ignore_index is fixed, etc...). In the next month, we will provide: all downloadable datasets and models, downloadable stratified subsamples for all the datasets, classification. Stay tuned! -->
- - [22/04/2025] on EarthDay, PANGAEA was officialy adopted to benchmark TerraMind. Read the [news](https://www.linkedin.com/posts/simonetta-cheli-7669879b_earthday-earthobservation-activity-7320439907028467712-LSzl?utm_source=share&utm_medium=member_desktop&rcm=ACoAACdT8q0BDNWYKAdDYGUe_X4fQOzSHO8jgAs) and the [pre-print](https://arxiv.org/abs/2504.11171). The TerraMind benchmarking code is now included in PANGAEA.
+ - [22/04/2025] on EarthDay, PANGAEA was officially adopted to benchmark TerraMind. Read the [news](https://www.linkedin.com/posts/simonetta-cheli-7669879b_earthday-earthobservation-activity-7320439907028467712-LSzl?utm_source=share&utm_medium=member_desktop&rcm=ACoAACdT8q0BDNWYKAdDYGUe_X4fQOzSHO8jgAs) and the [pre-print](https://arxiv.org/abs/2504.11171). The TerraMind benchmarking code is now included in PANGAEA.
  - [05/12/2024] the [pre-print](https://arxiv.org/abs/2412.04204) is out!
 
 ## 📚 Introduction
@@ -51,63 +62,71 @@ To bridge this gap, we propose a standardized evaluation protocol that incorpora
 <img src=".github/geofmbenchmark.png" alt="PANGAEA: a global and inclusive benchmark for geospatial foundation models" width="90%">
 
 
-In this repo, you can find the code to benchmark GFMs. For the moment we included several GFMs that present different approaches. We look forward to adding new models and datasets.
+This repository contains the code to benchmark GFMs. The lists below separate what was evaluated in the [paper](https://ieeexplore.ieee.org/document/11272118) (**PANGAEA 1.0**) from what has been added since, mostly in PANGAEA 2.0. Contributions of new models and datasets are welcome (see [Contributing](#️-contributing)).
 
-For the moment, we support the following **models**:
+### 🤖 Models
 
-|             | Paper | GitHub | Keywords |
-|:-----------:|:-----:|:------:|:--------:|
-|  [SSL4EOS12](https://arxiv.org/abs/2211.07044)  | SSL4EO-S12: A Large-Scale Multi-Modal, Multi-Temporal <br> Dataset for Self-Supervised Learning in Earth Observation      | [link](https://github.com/zhu-xlab/SSL4EO-S12) | DINO, MAE, DATA2VEC, MOCO|
-|  [Scale-MAE](https://arxiv.org/pdf/2212.14532)  | Scale-MAE: A Scale-Aware Masked Autoencoder for Multiscale Geospatial Representation Learning     | [link](https://github.com/bair-climate-initiative/scale-mae) | Masked Autoencoders, Multiscale|
-|  [SatlasNet](https://arxiv.org/pdf/2211.15660)  | SatlasPretrain: A Large-Scale Dataset for Remote Sensing Image Understanding | [link](https://github.com/allenai/satlas/tree/main) | Supervised, Multi-temporal |
-|  [GFM](https://arxiv.org/pdf/2302.04476)        | Towards Geospatial Foundation Models via Continual Pretraining | [link](https://github.com/mmendiet/GFM) | Swin, Continual Pre-training |
-|  [SpectralGPT](https://arxiv.org/abs/2311.07113) | SpectralGPT: Spectral Remote Sensing Foundation Model      | [link](https://github.com/danfenghong/IEEE_TPAMI_SpectralGPT) | MAE, Multi-spectral |
-|  [DOFA](https://arxiv.org/pdf/2403.15356)       | Neural Plasticity-Inspired Multimodal Foundation Model for Earth Observation   | [link](https://github.com/zhu-xlab/DOFA) | MAE, Dynamic bands |
-|  [CROMA](https://arxiv.org/pdf/2311.00566)      | CROMA: Remote Sensing Representations with Contrastive Radar-Optical Masked Autoencoders  | [link](https://github.com/antofuller/CROMA) | Contrastive Learning, MAE |
-|  [Prithvi](https://arxiv.org/pdf/2310.18660)    | Foundation Models for Generalist Geospatial Artificial Intelligence      | [link](https://github.com/NASA-IMPACT/hls-foundation-os) | MAE, Multi-temporal |
-|  [RemoteCLIP](https://arxiv.org/pdf/2306.11029) | RemoteCLIP: A Vision Language Foundation Model for Remote Sensing    | [link](https://github.com/ChenDelong1999/RemoteCLIP) | Contrastive Learning |
-|  [SkySense](https://arxiv.org/abs/2312.10115)   | Skysense: A Multi-Modal Remote Sensing Foundation Model Towards Universal Interpretation for Earth Observation Imagery      | [link](https://github.com/Jack-bo1220/SkySense#abstract) | Contrastive Learning, Multi-modal |
-|  [TerraMind](https://arxiv.org/abs/2504.11171)  | TerraMind: Large-Scale Generative Multimodality for Earth Observation | [link](https://huggingface.co/ibm-esa-geospatial/TerraMind-1.0-base) | Any-to-any generative, Multi-modal |
-|  THOR                                           | THOR foundation model (FM4CS) | [link](https://huggingface.co/FM4CS/THOR-1.0-base) | ViT, Multi-sensor |
-|  [Prithvi-EO-2.0](https://arxiv.org/abs/2412.02732) | Prithvi-EO-2.0: A Versatile Multi-Temporal Foundation Model for Earth Observation Applications | [link](https://huggingface.co/ibm-nasa-geospatial/Prithvi-EO-2.0-300M-TL) | MAE, Multi-temporal |
-|  Clay v1.5                                      | Clay Foundation Model | [link](https://huggingface.co/made-with-clay/Clay) | MAE, Sensor-agnostic |
-|  [Galileo](https://arxiv.org/abs/2502.09356)    | Galileo: Learning Global & Local Features of Many Remote Sensing Modalities | [link](https://huggingface.co/nasaharvest/galileo) | Masked modeling, Multi-modal |
-|  [AnySat](https://arxiv.org/abs/2412.14123)     | AnySat: One Earth Observation Model for Many Resolutions, Scales, and Modalities | [link](https://huggingface.co/g-astruc/AnySat) | JEPA, Multi-resolution |
-|  [MMEarth](https://arxiv.org/abs/2405.02771)    | MMEarth: Exploring Multi-Modal Pretext Tasks For Geospatial Representation Learning | [link](https://github.com/vishalned/MMEarth-train) | ConvNeXt V2, Multi-modal pretext |
-|  [DINOv3](https://arxiv.org/abs/2508.10104)     | DINOv3 | [link](https://github.com/facebookresearch/dinov3) | Self-distillation, ViT/ConvNeXt (incl. satellite weights) |
-|  [RAMEN](https://arxiv.org/abs/2512.05025)      | RAMEN: Resolution-Adjustable Multimodal Encoder for Earth Observation | [link](https://huggingface.co/nicolashoudre/RAMEN) | Any modality / bands / resolution, adjustable output GSD |
-|  timm backbones                                 | Generic [timm](https://github.com/huggingface/pytorch-image-models) encoders (e.g. ConvNeXt, ResNet-50) | [link](https://github.com/huggingface/pytorch-image-models) | Supervised ImageNet baselines |
+Use the config name (file in `configs/encoder/`, without `.yaml`), e.g. `encoder=remoteclip`.
 
-Encoder configs are in `configs/encoder/`, e.g. `terramind_tiny`, `terramind_base`, `terramind_large` (+ `*_optical`), `thor`, `prithvi2_100m/300m/600m`, `skysense_s1/s2/s2s1/vhr`, `clay_v1_5`, `galileo`, `anysat`, `mmearth` (+ `mmearth_optical`), `dinov3_vits16/vitb16/vitl16/vitl16_sat`, `dinov3_convnext_small/base/large`, `convnext_xlarge_in22k_ft_in1k`, `resnet50_a1_in1k`.
+**PANGAEA 1.0 (paper)**
+- [SSL4EO-S12](https://arxiv.org/abs/2211.07044): `ssl4eo_mae_optical`, `ssl4eo_mae_sar`, `ssl4eo_dino`, `ssl4eo_moco`, `ssl4eo_data2vec`
+- [Scale-MAE](https://arxiv.org/abs/2212.14532): `scalemae`
+- [SatlasNet](https://arxiv.org/abs/2211.15660): `satlasnet_si`, `satlasnet_mi`
+- [GFM](https://arxiv.org/abs/2302.04476): `gfmswin`
+- [SpectralGPT](https://arxiv.org/abs/2311.07113): `spectralgpt`
+- [DOFA](https://arxiv.org/abs/2403.15356): `dofa`
+- [CROMA](https://arxiv.org/abs/2311.00566): `croma_optical`, `croma_sar`, `croma_joint`
+- [Prithvi](https://arxiv.org/abs/2310.18660): `prithvi`
+- [RemoteCLIP](https://arxiv.org/abs/2306.11029): `remoteclip`
+- Supervised baselines: UNet (`unet_encoder`, `unet_encoder_mi`), ViT (`vit_scratch`), ResNet-50 (`resnet50_pretrained`, `resnet50_scratch`). See [Fully supervised baseline](#-fully-supervised-baseline).
 
+**Added since the paper**
+- [TerraMind](https://arxiv.org/abs/2504.11171): `terramind_tiny`, `terramind_base`, `terramind_large`, `terramind_optical_tiny`, `terramind_base_optical`
+- [THOR](https://arxiv.org/abs/2601.16011): `thor`
+- [Prithvi-EO-2.0](https://arxiv.org/abs/2412.02732): `prithvi2_100m`, `prithvi2_300m`, `prithvi2_600m`
+- [SkySense](https://arxiv.org/abs/2312.10115): `skysense_s1`, `skysense_s2`, `skysense_s2s1`, `skysense_vhr`
+- [Clay v1.5](https://huggingface.co/made-with-clay/Clay): `clay_v1_5`
+- [Galileo](https://arxiv.org/abs/2502.09356): `galileo`
+- [AnySat](https://arxiv.org/abs/2412.14123): `anysat`
+- [MMEarth](https://arxiv.org/abs/2405.02771): `mmearth`, `mmearth_optical`
+- [DINOv3](https://arxiv.org/abs/2508.10104), including satellite weights: `dinov3_vits16`, `dinov3_vitb16`, `dinov3_vitl16`, `dinov3_vitl16_sat`, `dinov3_convnext_small`, `dinov3_convnext_base`, `dinov3_convnext_large`
+- [RAMEN](https://arxiv.org/abs/2512.05025): `ramen`
+- [timm](https://github.com/huggingface/pytorch-image-models) ImageNet backbones: `convnext_xlarge_in22k_ft_in1k`, `resnet50_a1_in1k`
 
-And the following **datasets**:
+### 🗺️ Datasets
 
-|                     | Download | Domain | Task | Sensors | Location |
-|:-------------------:|:--------:|:------:|:----:|:-------:|:--------:|
-| [HLS Burn Scars](https://huggingface.co/datasets/ibm-nasa-geospatial/hls_burn_scars) | [link](https://huggingface.co/datasets/ibm-nasa-geospatial/hls_burn_scars) | Wildfire | Semantic Segmentation | HLS (Harmonized Landsat Sentinel-2) | USA |
-|        [MADOS](https://www.sciencedirect.com/science/article/pii/S0924271624000625)        |  [link](https://marine-pollution.github.io/index.html)        |  Marine      |  Semantic Segmentation    |    S2   | Global   |
-|        [PASTIS-R](https://arxiv.org/abs/2404.08351)       |    [link](https://huggingface.co/datasets/IGNF/PASTIS-HD)       |   Agriculture     |  Semantic Segmentation    |    S1, S2, SPOT-6  | France   |
-|     [Sen1Floods11](http://openaccess.thecvf.com/content_CVPRW_2020/html/w11/Bonafilia_Sen1Floods11_A_Georeferenced_Dataset_to_Train_and_Test_Deep_Learning_CVPRW_2020_paper.html)    | [link](https://github.com/cloudtostreet/Sen1Floods11) |  Flood |Semantic Segmentation  | S1, S2 | Global |
-|        [xView2](https://openaccess.thecvf.com/content_CVPRW_2019/html/cv4gc/Gupta_Creating_xBD_A_Dataset_for_Assessing_Building_Damage_from_Satellite_CVPRW_2019_paper.html)       | [link](https://xview2.org/dataset) | HADR | Change Detection | Maxar | Global   |
-| [Five Billion Pixels](https://www.sciencedirect.com/science/article/pii/S0924271622003264) |  [original version](https://x-ytong.github.io/project/Five-Billion-Pixels.html) <br> (custom version coming soon)        |  (Urban) Land Cover     |  Semantic Segmentation    |    Gaofen-2     | China    |
-|   [DynamicEarthNet](https://arxiv.org/pdf/2203.12560)   |   [link](https://mediatum.ub.tum.de/1650201)        |    (Urban) Land Cover    |   Semantic Segmentation   |   PlanetFusion      | Global   |
-|   [CropTypeMapping-South Sudan](https://openaccess.thecvf.com/content_CVPRW_2019/papers/cv4gc/Rustowicz_Semantic_Segmentation_of_Crop_Type_in_Africa_A_Novel_Dataset_CVPRW_2019_paper.pdf) |   [link](https://sustainlab-group.github.io/sustainbench/docs/datasets/sdg2/crop_type_mapping_ghana-ss.html#download) | Agriculture |Semantic Segmentation |S1, S2, Planet|South Sudan|
-|      [SpaceNet 7](https://openaccess.thecvf.com/content/CVPR2021/papers/Van_Etten_The_Multi-Temporal_Urban_Development_SpaceNet_Dataset_CVPR_2021_paper.pdf)      |    [link](https://spacenet.ai/sn7-challenge/)      |    Urban    |   Change detection/ <br> Semantic Segmentation   |     Planet    | Global   |
-|    [AI4SmallFarms](https://ieeexplore.ieee.org/document/10278130)  | [link](https://doi.org/10.17026/dans-xy6-ngg6)  |  Agriculture     |  Semantic segmentation  |   S2   | Cambodia/Vietnam |
-|     [BioMassters](https://papers.nips.cc/paper_files/paper/2023/file/40daf2a00278c4bea1b26cd4c8a654f8-Paper-Datasets_and_Benchmarks.pdf)     |   [link](https://huggingface.co/datasets/nascetti-a/BioMassters)       | Forest       | Regression   |  S1, S2 | Finland   |
+Use the config name (file in `configs/dataset/`), e.g. `dataset=mados`. Download links, sensors and per-dataset instructions are in the [Dataset Guide](DATASET_GUIDE.md).
 
-**Note**: The following datasets are **community-contributed** and are not part of the original benchmark repository. We are grateful for these contributions, which help enrich the benchmark's diversity and applicability.
-- **Potsdam dataset** [[Link](https://www.isprs.org/education/benchmarks/UrbanSemLab/2d-sem-label-potsdam.aspx)]. Contributed by [@pierreadorni](https://github.com/pierreadorni).
-- **Open-Canopy** [[Link](https://arxiv.org/abs/2407.09392)]. Contributed by [@pierreadorni](https://github.com/pierreadorni).
-- **Geo-Bench datasets** [[Link](https://github.com/ServiceNow/geo-bench)]. Contributed by [@yurujaja](https://github.com/yurujaja).
-- **AGBD-Lite dataset** [[Link](https://huggingface.co/datasets/prs-eth/AGBD-Lite)]. Contributed by [@ghjuliasialelli](https://github.com/ghjuliasialelli).
-- **FLAIR-2, SpaceNet 2, EverWatch, NZ-Cattle (GEO-Bench-2 VHR), SpaceNet 3 (roads), PureForest, HOT Buildings** [[Link](https://huggingface.co/datasets/kshitijrajsharma/geobench2-vhr)]. Contributed by [@kshitijrajsharma](https://github.com/kshitijrajsharma).
-- **Sen1Floods11 regional splits** (`sen1floods11_euramerica`, `sen1floods11_africa`, `sen1floods11_asia`) for cross-region testing. Contributed by [@pierreadorni](https://github.com/pierreadorni).
+**PANGAEA 1.0 (paper)**
+- **Semantic segmentation:**
+  - [HLS Burn Scars](https://huggingface.co/datasets/ibm-nasa-geospatial/hls_burn_scars) (`hlsburnscars`): wildfire.
+  - [MADOS](https://www.sciencedirect.com/science/article/pii/S0924271624000625) (`mados`): marine pollution.
+  - [Sen1Floods11](http://openaccess.thecvf.com/content_CVPRW_2020/html/w11/Bonafilia_Sen1Floods11_A_Georeferenced_Dataset_to_Train_and_Test_Deep_Learning_CVPRW_2020_paper.html) (`sen1floods11`): floods.
+  - [Five Billion Pixels](https://www.sciencedirect.com/science/article/pii/S0924271622003264) (`fivebillionpixels`): land cover.
+  - [AI4SmallFarms](https://ieeexplore.ieee.org/document/10278130) (`ai4smallfarms`): field boundaries.
+- **Multi-temporal semantic segmentation:**
+  - [PASTIS-R](https://arxiv.org/abs/2404.08351) (`pastis`): crop types.
+  - [DynamicEarthNet](https://arxiv.org/abs/2203.12560) (`dynamicen`): land cover.
+  - [CropTypeMapping-South Sudan](https://openaccess.thecvf.com/content_CVPRW_2019/papers/cv4gc/Rustowicz_Semantic_Segmentation_of_Crop_Type_in_Africa_A_Novel_Dataset_CVPRW_2019_paper.pdf) (`croptypemapping`): crop types.
+- **Change detection:**
+  - [xView2](https://openaccess.thecvf.com/content_CVPRW_2019/html/cv4gc/Gupta_Creating_xBD_A_Dataset_for_Assessing_Building_Damage_from_Satellite_CVPRW_2019_paper.html) (`xview2`): building damage.
+  - [SpaceNet 7](https://openaccess.thecvf.com/content/CVPR2021/papers/Van_Etten_The_Multi-Temporal_Urban_Development_SpaceNet_Dataset_CVPR_2021_paper.pdf) (`spacenet7cd`, and `spacenet7` for segmentation): urban change.
+- **Regression:**
+  - [BioMassters](https://papers.nips.cc/paper_files/paper/2023/file/40daf2a00278c4bea1b26cd4c8a654f8-Paper-Datasets_and_Benchmarks.pdf) (`biomassters`): forest biomass.
 
-See the [Dataset Guide](DATASET_GUIDE.md) for details and example commands for each dataset.
+**Added since the paper** (mostly community contributions; we are grateful for them)
+- [Potsdam](https://www.isprs.org/education/benchmarks/UrbanSemLab/2d-sem-label-potsdam.aspx) (`potsdam`) and [Open-Canopy](https://arxiv.org/abs/2407.09392) (`opencanopy`). Contributed by [@pierreadorni](https://github.com/pierreadorni).
+- [Geo-Bench](https://github.com/ServiceNow/geo-bench): six classification and six segmentation datasets (`m*` configs, e.g. `meurosat`, `mbigearthnet`). Contributed by [@yurujaja](https://github.com/yurujaja).
+- [AGBD-Lite](https://huggingface.co/datasets/prs-eth/AGBD-Lite) (`agbdlite`, `agbdlite-seg`): biomass. Contributed by [@ghjuliasialelli](https://github.com/ghjuliasialelli).
+- [GEO-Bench-2 VHR](https://huggingface.co/datasets/kshitijrajsharma/geobench2-vhr) and related very-high-resolution datasets. Contributed by [@kshitijrajsharma](https://github.com/kshitijrajsharma).
+  - Segmentation: FLAIR-2 (`flair2`), SpaceNet 2 (`spacenet2`), SpaceNet 3 roads (`spacenet3`), HOT Buildings (`hot_buildings`).
+  - Classification: PureForest (`pureforest`).
+  - Object detection: EverWatch (`everwatch`), NZ-Cattle (`nzcattle_det`).
+- Sen1Floods11 regional splits (`sen1floods11_euramerica`, `sen1floods11_africa`, `sen1floods11_asia`) for cross-region testing. Contributed by [@pierreadorni](https://github.com/pierreadorni).
+- CHC (`chc`): canopy height change regression from PlanetScope time series. Contributed by [@mxgbr](https://github.com/mxgbr).
 
-The repository supports the following **tasks** using geospatial (foundation) models:
+### 🎯 Tasks
+
  - [Single Temporal Semantic Segmentation](#single-temporal-semantic-segmentation)
  - [Multi-Temporal Semantic Segmentation](#multi-temporal-semantic-segmentation)
  - [Change Detection](#change-detection)
@@ -115,105 +134,24 @@ The repository supports the following **tasks** using geospatial (foundation) mo
  - [Multi-Temporal Regression](#multi-temporal-regression)
  - [Linear Classification](#linear-classification)
  - [KNN Probe Classification](#knn-probe-classification)
- - [Object Detection](#object-detection)
+ - [Object Detection](#object-detection) (new in 2.0)
 
-It is also possible to train some [supervised baselines](#-fully-supervised-baseline), based on UNet and ViT.
+It is also possible to train [fully supervised baselines](#-fully-supervised-baseline).
 
-## 🗺️ Datasets details
-Please refer to [**Dataset Guide**](DATASET_GUIDE.md) to understand the processing requirements and commands specific to each dataset.
+## 🚀 Quick start
 
-Most dataset configs set `auto_download: True`: the data is downloaded to `dataset.root_path` the first time it is used (most new datasets are hosted on Hugging Face). To use an existing local copy, override `dataset.root_path=/path/to/data`.
-
-If you want to fast-prototype your model, maybe you want to run fast experiments on smaller datasets. We suggest starting with MADOS, HLSBurnScars, SpaceNet7 and Sen1Floods11 and AI4SmallFarms. They offer good diversity in satellites and domains. In the future, we will release stratified subsets for each dataset to facilitate fast prototyping across all datasets.
-
-## 🛠️ Setup
-Clone the repository:
-```
+```bash
 git clone https://github.com/VMarsocci/pangaea-bench.git
 cd pangaea-bench
+uv sync --all-groups      # needs uv: https://docs.astral.sh/uv/
+uv run torchrun --nnodes=1 --nproc_per_node=1 pangaea/run.py \
+   --config-name=train dataset=mados encoder=remoteclip decoder=seg_upernet \
+   preprocessing=seg_default criterion=cross_entropy task=segmentation
 ```
 
-**Dependencies**
+The dataset is downloaded on first use. See [SETUP.md](SETUP.md) for details on the environment, data access (including the free EOTDL account needed for DynamicEarthNet and Five Billion Pixels) and offline wandb logging.
 
-The project uses [uv](https://docs.astral.sh/uv/) for environment and dependency management. [Install uv](https://docs.astral.sh/uv/getting-started/installation/#installation-methods), then:
-
-```bash
-uv sync --all-groups
-uv run pre-commit install --install-hooks
-```
-
-`uv sync`:
-
-1. Installs a matching Python interpreter (3.11, 3.12, or 3.13) if missing.
-2. Creates `.venv/` in the project root.
-3. Installs all locked runtime + dev dependencies.
-4. Installs `pangaea` itself in editable mode.
-
-PyTorch is installed from PyPI's default `torch` wheel, which bundles CUDA at build time and falls back to CPU automatically when no NVIDIA driver is present; the lockfile works on a laptop and on a GPU box.
-
-Run things through uv:
-
-```bash
-uv run pytest
-uv run pre-commit run --all-files
-uv run torchrun --nnodes=1 --nproc_per_node=1 pangaea/run.py ...
-```
-
-Adding or removing a dependency:
-
-```bash
-uv add <pkg>             # runtime
-uv add --group dev <pkg> # dev-only
-uv remove <pkg>
-```
-
-### 📡 Offline Weights & Biases (wandb) Syncing
-
-This repository supports offline wandb logging, which is useful when running experiments on compute clusters without internet access. The `wandb-osh` (Offline Sync Hook) module enables automatic syncing of wandb logs from offline compute nodes to wandb via a head node with internet access.
-
-#### How it Works
-
-1. **Compute nodes** (without internet): Set `wandb_offline=true` during training. The hook automatically creates sync request files in a shared communication directory (`~/.wandb_osh_communication` by default).
-2. **Head node** (with internet): Run the `wandb-osh` command, which monitors the communication directory and synchronizes runs to wandb whenever a sync request is detected.
-
-#### Setup
-
-To enable offline mode during training on compute nodes, add the `wandb_offline=true` flag:
-
-```bash
-torchrun --nnodes=1 --nproc_per_node=1 pangaea/run.py \
-   --config-name=train \
-   dataset=hlsburnscars \
-   encoder=remoteclip \
-   decoder=seg_upernet \
-   preprocessing=seg_default \
-   criterion=cross_entropy \
-   task=segmentation \
-   wandb_offline=true
-```
-
-You can also customize the communication directory where sync requests are written. By default, it uses `~/.wandb_osh_communication`. To use a different directory (useful for shared file systems on clusters), specify it via the `wandb_offline_sync_communication_dir` parameter:
-
-```bash
-torchrun --nnodes=1 --nproc_per_node=1 pangaea/run.py \
-   --config-name=train \
-   dataset=hlsburnscars \
-   encoder=remoteclip \
-   decoder=seg_upernet \
-   preprocessing=seg_default \
-   criterion=cross_entropy \
-   task=segmentation \
-   wandb_offline=true \
-   wandb_offline_sync_communication_dir=/shared/filesystem/.wandb-osh
-```
-
-On your **head node with internet access**, start the sync daemon, pointing it to the same communication directory:
-
-```bash
-wandb-osh --communication-dir /shared/filesystem/.wandb-osh
-```
-
-This will monitor the specified communication directory and automatically sync runs. For additional options and advanced usage, see `wandb-osh --help` or the [wandb-osh documentation](https://github.com/klieret/wandb-offline-sync-hook).
+For fast prototyping, we suggest starting with smaller datasets: MADOS, HLSBurnScars, SpaceNet7, Sen1Floods11 and AI4SmallFarms. They offer good diversity in satellites and domains. You can also train on a stratified fraction of any dataset with `limited_label_train=0.1 limited_label_strategy=stratified`.
 
 ## 🏋️ Training
 
@@ -226,7 +164,7 @@ To run experiments, please refer to `configs/train.yaml`. In it, in addition to 
 
 
 Other 3 configs are used to set other training parameters:
-- `criterion`: in which you can choose the loss for the training. Consider that if you want to add a custom loss, you should add to `pangaea/utils/losses.py`. Currently, we support `cross_entropy`, `weigthed_cross_entropy`, `dice` and `mae` loss functions.
+- `criterion`: in which you can choose the loss for the training. Consider that if you want to add a custom loss, you should add to `pangaea/utils/losses.py`. Currently, we support `cross_entropy`, `weighted_cross_entropy`, `dice`, `binary_cross_entropy` (multi-label classification), `mse`, `weighted_mse` (regression with per-pixel weights) and `none` (k-NN probe and object detection).
 - `lr_scheduler`: in which you can choose the scheduler. Consider that if you want to add a custom one, you should add to `pangaea/utils/schedulers.py`.
 - `optimizer`: in which you can choose the optimizer. Consider that if you want to add a custom one, you should add to `pangaea/utils/optimizers.py`.
 
@@ -246,23 +184,23 @@ torchrun --nnodes=1 --nproc_per_node=1 pangaea/run.py \
    --config-name=train \
    dataset=hlsburnscars \
    encoder=remoteclip \
-   decoder=seg_upernet\
+   decoder=seg_upernet \
    preprocessing=seg_default \
    criterion=cross_entropy \
    task=segmentation
 ```
 
-If you want to overwrite some parameters (e.g. turn off wandbe, change batch size and the path to the dataset, and use 50% stratified sampled subset for training):
+If you want to overwrite some parameters (e.g. turn off wandb, change batch size and the path to the dataset, and use 50% stratified sampled subset for training):
 ```
 torchrun --nnodes=1 --nproc_per_node=1 pangaea/run.py \
    --config-name=train \
    dataset=hlsburnscars \
    encoder=remoteclip \
-   decoder=seg_upernet\
+   decoder=seg_upernet \
    preprocessing=seg_default \
    criterion=cross_entropy \
    task=segmentation \
-   dataset.root_path= /path/to/the/dataset/hlsburnscars \
+   dataset.root_path=/path/to/the/dataset/hlsburnscars \
    batch_size=16 \
    use_wandb=False \
    limited_label_train=0.5 \
@@ -335,6 +273,8 @@ torchrun --nnodes=1 --nproc_per_node=1 pangaea/run.py \
 ```
 To use SatlasNet encoder, the `configs/encoder/satlasnet_si.yaml` is required.
 To overwrite parameters, please check the Single Temporal Semantic Segmentation example.
+
+For regression, target pixels equal to the dataset's `ignore_index` are excluded from the loss and from the metrics. Datasets can also return per-pixel `weights` (e.g. CHC), which are used by `criterion=weighted_mse`.
 
 #### Multi-Temporal Regression
 
@@ -495,6 +435,8 @@ Refer to: [Adding a new geospatial foundation model](CONTRIBUTING.md#adding-a-ne
 
 An evaluation step is always run after the training.
 
+To benchmark your model fairly against the others, do not change the hyperparameters in the configs.
+
 If you want to just run an evaluation, indicate the `ckpt_dir` where the checkpoints and configurations are stored.
 
 ```
@@ -552,7 +494,7 @@ torchrun --nnodes=1 --nproc_per_node=1 pangaea/run.py \
    dataset=sen1floods11
 ```
 
-Example with more options (overriding datset, preprocessing and root_path):
+Example with more options (overriding dataset, preprocessing and root_path):
 ```
 torchrun --nnodes=1 --nproc_per_node=1 pangaea/run.py \
    --config-name=test \
@@ -591,36 +533,37 @@ Notes:
 ## ✏️ Contributing
 We appreciate all contributions. Please refer to [Contributing Guidelines](CONTRIBUTING.md).
 
-## ⚠️ TO DO
+## 📄 Papers using PANGAEA
 
- - host all weights/datasets/subsets on HF (the automatic download is working for all the datasets and models' weights but, respectively, **Five Billion Pixels**, **BioMassters**, and **GFM**. The GFM pretrained model can be downloaded from [OneDrive](https://onedrive.live.com/?authkey=%21AIx%5FHoX7JG4Ai18&id=93B3D3BDA9EFE744%21100937&cid=93B3D3BDA9EFE744).)
- - add hyperparameters search ([Optuna](https://optuna.org/))
- - support automatic running of all the experiments
- - create an Arena to fast benchmark all the GFMs
+These are just some of the papers that have used PANGAEA:
+- [TerraMind](https://arxiv.org/abs/2504.11171) (ICCV 2025), whose benchmarking code is included in this repository
+- [SMARTIES](https://arxiv.org/abs/2506.19585) (ICCV 2025)
+- [TerraMesh](https://arxiv.org/abs/2504.11172) (CVPR Workshops 2025)
+- [Towards Efficient Benchmarking of Foundation Models in Remote Sensing](https://arxiv.org/abs/2505.03299) (CVPR Workshops 2025)
+- [RAMEN](https://arxiv.org/abs/2512.05025)
+- [THOR](https://arxiv.org/abs/2601.16011)
+- [Cryo-Bench](https://arxiv.org/abs/2603.01576)
+- [UniverSat](https://arxiv.org/abs/2606.23503)
+- [Reuse or Relearn? A Spectral View of EO Foundation Models](https://arxiv.org/abs/2609.32756)
 
-## 🧮 Some results
-
-<img src=".github/boxplot.png" alt="results" width="60%">
-
-Check the paper for all the insights!
-
-NOTE: if you want to benchmark the results of your model, for a fair comparison do not change the hparams in the configs! Soon we will publish also a set of "benchmark-configs", to support automatic running.
+Using PANGAEA in your work? Open a pull request to add it here.
 
 ## 📝 Citation
 
 If you find this work useful, please cite:
 
 ```
-@misc{marsocci2024pangaeaglobalinclusivebenchmark,
-      title={PANGAEA: A Global and Inclusive Benchmark for Geospatial Foundation Models},
-      author={Valerio Marsocci and Yuru Jia and Georges Le Bellier and David Kerekes and Liang Zeng and Sebastian Hafner and Sebastian Gerard and Eric Brune and Ritu Yadav and Ali Shibli and Heng Fang and Yifang Ban and Maarten Vergauwen and Nicolas Audebert and Andrea Nascetti},
-      year={2024},
-      eprint={2412.04204},
-      archivePrefix={arXiv},
-      primaryClass={cs.CV},
-      url={https://arxiv.org/abs/2412.04204},
+@article{marsocci2026pangaea,
+      title={PANGAEA: Assessing Geospatial Foundation Models Capabilities through a Global and Inclusive Benchmark},
+      author={Marsocci, Valerio and Jia, Yuru and Le Bellier, Georges and Kerekes, David and Zeng, Liang and Hafner, Sebastian and Gerard, Sebastian and Brune, Eric and Yadav, Ritu and Shibli, Ali and Fang, Heng and Ban, Yifang and Vergauwen, Maarten and Audebert, Nicolas and Nascetti, Andrea},
+      journal={IEEE Geoscience and Remote Sensing Magazine},
+      volume={14},
+      number={1},
+      pages={245--285},
+      year={2026},
+      doi={10.1109/MGRS.2025.3628194}
 }
 ```
-##  Acknowledge
+## 🙏 Acknowledgements
 
-The computations/data handling were enabled by resources provided by the National Academic Infrastructure for Supercomputing in Sweden (NAISS), partially funded by the Swedish Research Council through grant agreement no. 2022-06725.
+Part of the computations/data handling for the paper experiments were enabled by resources provided by the National Academic Infrastructure for Supercomputing in Sweden (NAISS), partially funded by the Swedish Research Council through grant agreement no. 2022-06725.

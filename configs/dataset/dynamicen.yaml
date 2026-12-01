@@ -1,8 +1,8 @@
 _target_: pangaea.datasets.utae_dynamicen.DynamicEarthNet
 dataset_name: DynamicEarthNet
 root_path: ./data/DynamicEarthNet
-download_url: None
-auto_download: False
+download_url: eotdl://DynamicEarthNet  # needs a free EOTDL account: export EOTDL_API_KEY=...
+auto_download: True
 
 img_size: 1024
 multi_temporal: 6
