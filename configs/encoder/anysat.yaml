@@ -7,7 +7,7 @@ model_size: base
 flash_attn: False
 
 input_size: 224
-patch_size: 10
+patch_size: 80  # metres, multiple of 10 (AnySat README: keep <= 1024 patches/tile). 224 px S2 tile = 2240 m -> 80 m = 8 px patches, 28x28 = 784 patches, ~2 GiB/tile. 10 m = 1 px patches (50k tokens) -> OOM
 output: patch
 output_modality: auto
 

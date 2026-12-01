@@ -47,10 +47,9 @@ BUILD_NEEDS_WEIGHTS = {
 SKIP = {"unet_encoder_mi": "README: 'There is no multi-temporal UNet supported.'"}
 # fetch their (pinned) model code from GitHub via torch.hub at build time
 NEEDS_NETWORK = {"anysat", "mmearth", "mmearth_optical"}
-# configs/encoder/anysat.yaml: patch_size is in metres; 10 m on 10 m S2 = one token per pixel
-# (50k tokens for a 224 tile), so attention needs far more than a 12 GB GPU (225 GiB for
-# the sliding eval). Left for the contributors: changing it changes the protocol.
-MEMORY_HEAVY = {"anysat": "patch_size: 10 (metres) -> per-pixel tokens, OOM"}
+# per-encoder sliding-window batch for the full-tile eval test (fits a 12 GB GPU)
+SLIDE_BATCH = {"anysat": 2}  # ~2 GiB per 224 px tile at patch_size 80 m
+MEMORY_HEAVY: dict[str, str] = {}
 
 
 def encoder_overrides(name: str) -> list[str]:
@@ -165,7 +164,8 @@ def test_seg_sliding_eval_full_tile(encoder_name, device):
     H = cfg.dataset.img_size
     with torch.no_grad():
         logits = Evaluator.sliding_inference(
-            decoder, img, encoder.input_size, output_shape=(H, H), max_batch=8
+            decoder, img, encoder.input_size, output_shape=(H, H),
+            max_batch=SLIDE_BATCH.get(encoder_name, 8),
         )
     assert logits.shape == (1, cfg.dataset.num_classes, H, H)
     assert torch.isfinite(logits).all()

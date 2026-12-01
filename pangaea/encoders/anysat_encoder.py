@@ -116,5 +116,8 @@ class AnySat_Encoder(Encoder):
                 features = features.permute(0, 2, 1).contiguous().view(
                     features.shape[0], features.shape[2], side, side
                 )
+        elif features.ndim == 4 and features.shape[1] != self.embed_dim:
+            # output="patch"/"dense" maps come channels-last (B, H, W, D); decoders want (B, D, H, W)
+            features = features.permute(0, 3, 1, 2).contiguous()
 
         return [features for _ in self.output_layers]
