@@ -7,6 +7,7 @@ import torch
 import torchvision.transforms.functional as TF
 from PIL import Image
 
+from pangaea.datasets import eotdl
 from pangaea.datasets.base import RawGeoFMDataset
 
 
@@ -138,6 +139,10 @@ class FiveBillionPixels(RawGeoFMDataset):
         }
 
         return output
+
+    @staticmethod
+    def download(self, silent=False):
+        eotdl.download_dataset(self)
 
     # @staticmethod
     # def get_splits(dataset_config):

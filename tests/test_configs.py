@@ -15,8 +15,8 @@ PRE_EXISTING: dict[str, str] = {}
 
 
 def readme_commands() -> list[tuple[int, str, list[str]]]:
-    """(line, config_name, overrides) for every `pangaea/run.py` command in the README."""
-    text = (REPO / "README.md").read_text()
+    """(line, config_name, overrides) for every `pangaea/run.py` command in README.md and SETUP.md."""
+    text = "\n".join((REPO / f).read_text() for f in ("README.md", "SETUP.md"))
     joined = re.sub(r"\\\s*\n", " ", text)
     out = []
     for m in re.finditer(r"pangaea/run\.py([^\n`]*)", joined):

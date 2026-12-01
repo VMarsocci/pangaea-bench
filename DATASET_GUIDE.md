@@ -24,11 +24,11 @@ This document provides a detailed overview of the datasets used in this reposito
 - [SpaceNet 2 (GEO-Bench-2)](#spacenet-2-geo-bench-2)
 - [HOT Buildings](#hot-buildings)
 - [Geo-Bench Datasets](#geo-bench-datasets)
-  - [Multi-label Classification (e.g., m-BigEarthNet)](#for-multi-label-classification-eg-m-bigearthnet)
-  - [Single-label Classification (e.g., m-EuroSat, m-Brick-Kiln)](#for-single-label-classification-ie-m-eurosat-m-brick-kiln-m-forestnet-m-pv4ger-m-so2sat)
-  - [Semantic Segmentation (e.g., m-NZ-Cattle, m-SA-Crop-Type)](#for-semantic-segmentation-ie-m-cashew-plantation-m-chesapeake-landcover-m-neontree-m-nz-cattle-m-pv4ger-seg-and-m-sa-crop-type)
-  - [SpaceNet 3 (roads)](#spacenet-3-roads-native)
-  - [PureForest](#pureforest)
+  - [Multi-label Classification (e.g., m-BigEarthNet)](#geo-bench-datasets)
+  - [Single-label Classification (e.g., m-EuroSat, m-Brick-Kiln)](#geo-bench-datasets)
+  - [Semantic Segmentation (e.g., m-NZ-Cattle, m-SA-Crop-Type)](#geo-bench-datasets)
+- [SpaceNet 3 (roads)](#spacenet-3-roads)
+- [PureForest](#pureforest)
 - [EverWatch (GEO-Bench-2)](#everwatch-geo-bench-2)
 - [NZ-Cattle Detection (GEO-Bench-2)](#nz-cattle-detection-geo-bench-2)
 - [CHC](#chc)
@@ -72,7 +72,7 @@ This document provides a detailed overview of the datasets used in this reposito
   
 ### PASTIS-R
 
-- The code supports automatic downloading of the dataset into `./data` folder.
+- The code supports automatic downloading of the dataset into `./data` folder, from [Hugging Face](https://huggingface.co/datasets/IGNF/PASTIS-HD) (no account needed). Only what the loader uses is downloaded (S2, S1 ascending, SPOT-6 and the semantic labels, about 69 GB).
 - Images are 128x128 patches, so a resize is needed to match input_size requirements of the encoders.
 - For models that don't support multi-temporal data, each time frame is processed separately for feature extraction and then mapped into a single representation. This setup requires the configuration file `configs/decoder/seg_upernet_mt_ltae.yaml`. Additionally, in the dataset configuration, specify the number of time frames, for example, `multi_temporal: 6`. Below is a CLI example for running the experiment using the RemoteCLIP pretrained encoder and multi-temporal UPerNet with L-TAE processing of temporal information:
 
@@ -124,7 +124,7 @@ This document provides a detailed overview of the datasets used in this reposito
 
 ### FiveBillionPixels
 
-- The code is not supporting the automatic download. It will come soon.
+- The code supports automatic downloading of the PANGAEA version of the dataset from [EOTDL](https://www.eotdl.com/datasets/Five-Billion-Pixels), which needs a free account (`export EOTDL_API_KEY=<your key>`, see [SETUP.md](SETUP.md#-data)). `dataset=fivebillionpixels` downloads the 520x520 crops (`cropped/new` on EOTDL, about 37 GB, including the `ood_test` split). The cross-sensor version (`dataset=fivebillionpixels_cross_sensors`, `dom_adapt`) is not on EOTDL yet and must be downloaded manually.
 - With respect to the original datasets, the images were cropped in 520x520 tiles, without overlapping. Few pixels on the borders of each original image got lost. The new class distribution is visible in the respective config.
 - In the config, you can specify if using the CMYK or the NIR-RGB colour distribution. 
 - The basic experiment uses mean and std values for normalization and applies random cropping to align images with the size used for GFMs pretraining.
@@ -143,7 +143,7 @@ This document provides a detailed overview of the datasets used in this reposito
 
 ### DynamicEarthNet
 
-- The code supports automatic downloading of the dataset into `./data` folder.
+- The code supports automatic downloading of the PANGAEA version of the dataset (preprocessed `.npy` files and the `dynnet_training_splits` lists) into `./data` folder, from [EOTDL](https://www.eotdl.com/datasets/DynamicEarthNet). EOTDL needs a free account (`export EOTDL_API_KEY=<your key>`, see [SETUP.md](SETUP.md#-data)).
 - The basic experimental setup for this dataset is a multi-temporal semantic segmentation task. For models that don't support multi-temporal data, each time frame is processed separately for feature extraction and then mapped into a single representation. This setup requires the configuration file `configs/decoder/seg_upernet_mt_ltae.yaml` or `configs/decoder/seg_upernet_mt_linear.yaml`. Additionally, in the dataset configuration, specify the number of time frames, for example, `multi_temporal: 6`. Below is a CLI example for running the experiment using the RemoteCLIP pretrained encoder and multi-temporal UPerNet with L-TAE processing of temporal information:
 
   ```
@@ -225,7 +225,7 @@ This document provides a detailed overview of the datasets used in this reposito
   ```
   
 ### BioMassters
-- The code is not supporting the automatic download. It will come soon.
+- The code does not support automatic download yet. Download the data from [Hugging Face](https://huggingface.co/datasets/nascetti-a/BioMassters) into `./data/Biomassters`. The loader also needs the PANGAEA split lists `{train,val,test}_Data_list.csv` in that folder, which we will publish soon (issue #158).
 - The dataset is multi-modal and multi-temporal, so a default command of using DOFA model is:
   ```
    torchrun --nnodes=1 --nproc_per_node=1 pangaea/run.py \

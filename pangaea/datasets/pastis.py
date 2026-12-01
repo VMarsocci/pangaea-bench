@@ -13,8 +13,11 @@ import pandas as pd
 import rasterio
 import torch
 from einops import rearrange
+from huggingface_hub import snapshot_download
 
 from pangaea.datasets.base import RawGeoFMDataset
+
+_HF_REVISION = "094ef818db3e826ac5ed611cd2ca11106fac7ed3"  # IGNF/PASTIS-HD
 
 
 def prepare_dates(date_dict, reference_date):
@@ -375,5 +378,19 @@ class Pastis(RawGeoFMDataset):
         return len(self.meta_patch) * self.nb_split * self.nb_split
 
     @staticmethod
-    def download():
-        pass
+    def download(self, silent=False):
+        if not self.auto_download:
+            raise FileNotFoundError(
+                f"{self.root_path} does not exist. Set dataset.root_path to your PASTIS-HD copy, "
+                "or dataset.auto_download=true to download it from Hugging Face."
+            )
+        os.makedirs(self.root_path, exist_ok=True)
+        snapshot_download(
+            repo_id=self.download_url,
+            repo_type="dataset",
+            revision=_HF_REVISION,
+            local_dir=self.root_path,
+            # only what this loader reads (S2, S1 ascending, SPOT-6, semantic labels)
+            allow_patterns=["metadata.geojson", "NORM_*.json", "ANNOTATIONS/TARGET_*",
+                            "DATA_S2/*", "DATA_S1A/*", "DATA_SPOT/*"],
+        )
