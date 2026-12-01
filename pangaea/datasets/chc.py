@@ -10,7 +10,7 @@ import pandas as pd
 import rasterio as rio
 from pangaea.datasets.base import RawGeoFMDataset
 from pangaea.datasets.utils import DownloadProgressBar
-from skimage.morphology import binary_erosion, disk
+from scipy.ndimage import binary_erosion, generate_binary_structure
 from typing import Tuple, Union, List, Dict
 import json
 
@@ -93,7 +93,7 @@ class CHCDataset(RawGeoFMDataset):
         assert img_merging in ['first', 'random', 'mean']
 
         self.img_merging = img_merging
-        self.patch_size = 1024 # size of CHC patches, change if other image resolution used (e.g., Sentinel-2, 10m)
+        self.patch_size = img_size  # size of the CHC patches on disk (1024 for PlanetScope)
         self.nodata = -1
         self.confidence_z_value = confidence_z_value
         self.rm_vegetation_edges = rm_vegetation_edges
@@ -125,7 +125,9 @@ class CHCDataset(RawGeoFMDataset):
                 densities = self.index_df.groupby('sample_loc_id')['density'].first().loc[self.items].values
             sampling_probs = densities / densities.sum()
             n_additional = int(len(self.items) * (oversampling_factor - 1.0))
-            additional_items = np.random.choice(self.items, size=n_additional, replace=True, p=sampling_probs)
+            # fixed seed: every rank must build the same item list for DistributedSampler
+            rng = np.random.default_rng(0)
+            additional_items = rng.choice(self.items, size=n_additional, replace=True, p=sampling_probs)
             self.items = np.concatenate([self.items, additional_items])
             self.items = np.sort(self.items)
 
@@ -231,7 +233,9 @@ class CHCDataset(RawGeoFMDataset):
             np.ndarray: Filtered vegetation mask.
         """
         veg_mask = veg_mask.astype(bool)
-        veg_mask = binary_erosion(veg_mask, footprint=disk(1)[np.newaxis, :, :])
+        # 3x3 cross (disk of radius 1) per band; outside the patch counts as vegetation
+        cross = generate_binary_structure(2, 1)[np.newaxis]
+        veg_mask = binary_erosion(veg_mask, structure=cross, border_value=1)
         return veg_mask
 
     def __getitem__(self, index:int) -> Dict[str, Union[Dict[str, torch.Tensor], torch.Tensor, Dict[str, Union[int, str, List[List[str]], torch.Tensor]]]]:
@@ -287,7 +291,9 @@ class CHCDataset(RawGeoFMDataset):
         else:
             weights = np.ones_like(var_diff)
         
-        chm_diff = np.where(mask, chm_diff, 0.0)
+        # masked-out pixels get ignore_index, so the loss and the metrics skip them
+        # (a height change of 0 m would be a valid target)
+        chm_diff = np.where(mask, chm_diff, float(self.ignore_index))
         var_diff = np.where(mask, var_diff, 0.0)
         weights = np.where(mask, weights, 0.0)
 

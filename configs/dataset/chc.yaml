@@ -6,7 +6,7 @@ auto_download: True
 img_size: 1024
 multi_temporal: 6
 multi_modal: False
-ignore_index: -1
+ignore_index: -9999  # masked pixels (no vegetation, invalid, low confidence); -1 m is a valid change
 num_classes: 1
 classes:
   - regression
