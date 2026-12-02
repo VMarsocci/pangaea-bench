@@ -97,6 +97,8 @@ Use the config name (file in `configs/encoder/`, without `.yaml`), e.g. `encoder
 
 Use the config name (file in `configs/dataset/`), e.g. `dataset=mados`. Download links, sensors and per-dataset instructions are in the [Dataset Guide](DATASET_GUIDE.md).
 
+Subsets for specific questions: [VHR-Bench](VHR_BENCH.md), very-high-resolution optical imagery (work in progress).
+
 **PANGAEA 1.0 (paper)**
 - **Semantic segmentation:**
   - [HLS Burn Scars](https://huggingface.co/datasets/ibm-nasa-geospatial/hls_burn_scars) (`hlsburnscars`): wildfire.
