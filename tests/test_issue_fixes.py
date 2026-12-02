@@ -1,4 +1,4 @@
-"""Regression tests for reported GitHub issues (#144, #157, #160, #166, #168)."""
+"""Regression tests for reported GitHub issues (#144, #157, #160, #166, #168, #171)."""
 
 import copy
 
@@ -119,3 +119,42 @@ def test_dataset_configs_have_no_absolute_root_paths():
         if root.startswith("/"):
             bad.append(f"{f.name}: {root}")
     assert not bad, bad
+
+
+# --------------------------------------------------------- #171 frozen encoder mode
+@pytest.mark.parametrize("finetune", [False, True])
+def test_frozen_encoder_stays_in_eval_mode(finetune):
+    """model.train() must not switch a frozen encoder back to training mode."""
+    import torch.nn as nn
+
+    from pangaea.decoders.base import Decoder
+
+    class TinyEncoder(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.bn = nn.BatchNorm2d(3)
+            self.drop = nn.Dropout(0.5)
+
+        def forward(self, x):
+            return self.drop(self.bn(x))
+
+    class TinyDecoder(Decoder):
+        def __init__(self, encoder, finetune):
+            super().__init__(encoder=encoder, num_classes=2, finetune=finetune)
+            self.head = nn.Conv2d(3, 2, 1)
+
+    model = TinyDecoder(TinyEncoder(), finetune=finetune)
+    model.train()
+
+    assert model.training and model.head.training
+    assert all(m.training == finetune for m in model.encoder.modules())
+
+    # A frozen encoder must give deterministic features and keep its BN statistics.
+    if not finetune:
+        x = torch.randn(4, 3, 8, 8)
+        stats = model.encoder.bn.running_mean.clone()
+        assert torch.equal(model.encoder(x), model.encoder(x))
+        assert torch.equal(model.encoder.bn.running_mean, stats)
+
+    model.eval()
+    assert not any(m.training for m in model.modules())
