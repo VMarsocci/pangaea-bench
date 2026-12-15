@@ -319,7 +319,7 @@ class RAMEN_Encoder_MonoTemporal(Encoder):
 
         self.input_bands = input_bands
 
-        self.modalities = self.input_bands.keys()
+        self.modalities = list(self.input_bands.keys())
         self.input_res = input_res
         self.output_res = output_res
         self.wavelengths = _band_wavelengths(wavelengths, self.input_bands)
