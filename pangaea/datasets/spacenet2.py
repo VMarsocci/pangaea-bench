@@ -40,8 +40,8 @@ class SpaceNet2(RawGeoFMDataset):
         Wraps the `geobench_spacenet2.tortilla` artifact published by AI Alliance
         and mirrored to `kshitijrajsharma/geobench2-vhr`. Splits and class
         indexing follow GEO-Bench-2 (https://arxiv.org/abs/2511.15658).
-        Mask values after remap: 0 = unused background slot, 1 = no-building,
-        2 = building.
+        Mask values after remap: 0 = unused background slot (the ignore_index,
+        so it is excluded from loss and metrics), 1 = no-building, 2 = building.
         """
         super().__init__(
             split=split,
