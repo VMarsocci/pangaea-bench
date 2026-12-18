@@ -33,6 +33,7 @@ dependencies = [
     "google-cloud-storage>=3.10.1",
     "h5py>=3.16.0",
     "hydra-core>=1.3.2",
+    "imagecodecs>=2024.1.1",
     "lightning>=2.0.0",                  # transsitve dep from clay
     "matplotlib>=3.10.9",
     "omegaconf>=2.3.0",
