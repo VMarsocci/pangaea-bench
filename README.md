@@ -545,6 +545,7 @@ These are just some of the papers that have used PANGAEA:
 - [Cryo-Bench](https://arxiv.org/abs/2603.01576)
 - [UniverSat](https://arxiv.org/abs/2606.23503)
 - [Reuse or Relearn? A Spectral View of EO Foundation Models](https://arxiv.org/abs/2609.32756)
+- [Exploring complementarity towards enhanced remote sensing foundation models](https://doi.org/10.1080/15481603.2026.2775164) (GIScience & Remote Sensing 2026) [[Code](https://github.com/DavidePiccinini98/Complementarity_of_Remote_Sensing_Foundation_Models)]
 
 Using PANGAEA in your work? Open a pull request to add it here.
 
