@@ -1,5 +1,6 @@
 import os
 import pathlib
+import warnings
 from glob import glob
 
 import numpy as np
@@ -98,8 +99,23 @@ class AI4SmallFarms(RawGeoFMDataset):
         self.split = split
         self.image_dir = self.root_path.joinpath(f"sentinel-2-asia/{split}/images")
         self.mask_dir = self.root_path.joinpath(f"sentinel-2-asia/{split}/masks")
-        self.image_list = sorted(glob(str(self.image_dir.joinpath("*.tif"))))
-        self.mask_list = sorted(glob(str(self.mask_dir.joinpath("*.tif"))))
+        # Pair by file name: some masks are missing on the Dataverse, so pairing the
+        # two sorted lists by position would shift every image after a missing mask.
+        self.image_list = []
+        self.mask_list = []
+        unpaired = []
+        for image_path in sorted(glob(str(self.image_dir.joinpath("*.tif")))):
+            mask_path = self.mask_dir.joinpath(pathlib.Path(image_path).name)
+            if mask_path.exists():
+                self.image_list.append(image_path)
+                self.mask_list.append(str(mask_path))
+            else:
+                unpaired.append(mask_path.name)
+        if unpaired:
+            warnings.warn(
+                f"AI4SmallFarms {split}: skipping {len(unpaired)} image(s) without a mask: "
+                + ", ".join(unpaired)
+            )
 
     def __len__(self):
         return len(self.image_list)
@@ -167,6 +183,7 @@ class AI4SmallFarms(RawGeoFMDataset):
             return
 
         # Process each file and download
+        missing_files = []
         for file in files_list:
             filename = file["dataFile"]["filename"]
             file_id = file["dataFile"]["id"]
@@ -190,6 +207,7 @@ class AI4SmallFarms(RawGeoFMDataset):
                     f.write(response.content)
             except requests.exceptions.HTTPError as err:
                 if err.response.status_code == 404:
+                    missing_files.append(dv_path)
                     if not silent:
                         print(
                             f"File {filename} with id {file_id} not found (404). Skipping."
@@ -200,6 +218,12 @@ class AI4SmallFarms(RawGeoFMDataset):
                             f"Error downloading file {filename} with id {file_id}: {err}"
                         )
                     raise
+
+        if missing_files and not silent:
+            warnings.warn(
+                f"AI4SmallFarms: {len(missing_files)} file(s) not found (404) on the server: "
+                + ", ".join(missing_files)
+            )
 
         # **Cleanup: Remove unwanted files and directories**
         unwanted_paths = [

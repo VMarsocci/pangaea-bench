@@ -8,6 +8,7 @@ the real preprocessors, models, evaluators and `pangaea/run.py`.
 | `test_configs.py` | every README command, encoder and dataset config composes and resolves; schema | CPU | ~10 s |
 | `test_engine.py` | sliding-window stitching, seg/reg metrics vs. independent numpy, visualizer, band filter/padding/normalization | CPU | ~10 s |
 | `test_detection.py` | bbox-aware flip/crop/resize, detection collate, mAP (perfect = 1), sliding detection offsets | CPU | ~5 s |
+| `test_ai4smallfarms.py` | AI4SmallFarms download with missing files (mocked server), image/mask pairing by name | CPU | ~5 s |
 | `test_subset_sampler.py` | `limited_label_*` subsets: size, no duplicates, seed-reproducible, class ratios | CPU | ~5 s |
 | `test_models.py` | all 50 encoders: feature contract, UPerNet train step, 512px sliding eval; every README pipeline forward + loss | CPU or GPU | ~6 min on GPU |
 | `test_cli.py` | real `torchrun pangaea/run.py`: train → ckpt → test, test-only mode, cross-testing, predictions, limited labels, wandb offline, reg/cls/knn/det, main-era checkpoint compatibility | 1 GPU | ~3 min |
